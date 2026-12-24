@@ -1,1 +1,11 @@
+# Web app (Streamlit) + engine mô phỏng S0–S9
 streamlit>=1.69,<2
+altair>=5
+pandas>=2.0
+numpy>=1.26
+PyYAML>=6.0
+pyarrow>=14
+simpy>=4.1
+ortools>=9.8
+scikit-learn>=1.4
+lightgbm>=4.0
