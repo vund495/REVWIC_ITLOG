@@ -7,12 +7,14 @@ import re
 from typing import Any
 
 from .sim_runner import (
+    INPUT_LABELS,
     NETWORK_SHORT,
     SCENARIO_LABELS,
     ZONE_COLORS,
     ZONE_IDS,
     ZONE_NAMES,
     clock,
+    input_value_text,
 )
 
 STATIC_URL = "app/static"
@@ -84,6 +86,7 @@ ICONS = {
     "play": _svg('<path d="M8 5.5v13l10.5-6.5L8 5.5Z"/>'),
     "empty": _svg('<circle cx="12" cy="12" r="8.5"/><path d="m8.8 12.2 2.2 2.2 4.2-4.4"/>'),
     "bolt": _svg('<path d="M13 3 5.5 13.5H11L10 21l7.5-10.5H12L13 3Z"/>'),
+    "sliders": _svg('<path d="M4 7h9"/><path d="M18 7h2"/><circle cx="15.5" cy="7" r="2.2"/><path d="M4 17h3"/><path d="M11.5 17H20"/><circle cx="9" cy="17" r="2.2"/>'),
 }
 
 
@@ -145,11 +148,18 @@ def run_strip_html(result: dict[str, Any]) -> str:
         cls = f"rw-runpill {extra}".strip()
         return f'<span class="{cls}">{icon(svg_name)}{text}</span>'
 
+    overrides = result.get("overrides") or {}
+    custom_pill = (
+        pill("sliders", f'Số liệu tự nhập <b>{len(overrides)} tham số</b>', "custom")
+        if overrides
+        else ""
+    )
     return (
         '<div class="rw-runstrip">'
         '<span class="rw-runpill accent"><span class="rw-live-dot"></span>Kết quả mô phỏng thật</span>'
         + pill("calendar", f'Kịch bản <b>{esc(result["scenario_label"])}</b>')
         + pill("wifi", f'Mạng <b>{esc(result["network_label"])}</b>')
+        + custom_pill
         + pill("seed", f'Seed <b>{result["seed"]}</b>')
         + pill("timer", f'Thời gian chạy <b>{result["elapsed_s"]:.1f} giây</b>')
         + pill("clock", f'<b>{esc(result["ran_at"])}</b>')
@@ -157,23 +167,32 @@ def run_strip_html(result: dict[str, Any]) -> str:
     )
 
 
-def pending_banner_html(current: tuple[str, str, int], last: tuple[str, str, int] | None) -> str:
+def pending_banner_html(current: tuple, last: tuple | None) -> str:
     if last is None or tuple(current) == tuple(last):
         return ""
-    scenario, network, seed = current
+    scenario, network, seed = current[0], current[1], current[2]
+    cur_ov = dict(current[3]) if len(current) > 3 and current[3] else {}
+    last_ov = dict(last[3]) if len(last) > 3 and last[3] else {}
+    custom = ""
+    if cur_ov != last_ov:
+        if cur_ov:
+            custom = f" · <b>số liệu tự nhập</b> ({len(cur_ov)} tham số)"
+        else:
+            custom = " · <b>trở về số liệu giả định gốc</b>"
     return (
         '<div class="rw-banner">' + icon("info")
         + f'<div>Thiết lập vừa thay đổi: <b>{esc(SCENARIO_LABELS.get(scenario, scenario))}</b> · mạng '
-        f'<b>{esc(NETWORK_SHORT.get(network, network))}</b> · seed <b>{seed}</b>. '
+        f'<b>{esc(NETWORK_SHORT.get(network, network))}</b> · seed <b>{seed}</b>{custom}. '
         "Bấm <b>Chạy mô phỏng</b> ở thanh bên để áp dụng cấu hình mới.</div></div>"
     )
 
 
-def loading_html() -> str:
+def loading_html(custom: bool = False) -> str:
+    suffix = " với số liệu tự nhập" if custom else ""
     return (
         '<div class="rw-loading">'
         f'<div class="rw-loading-icon">{icon("spark")}</div>'
-        "<div><b>Đang chạy mô phỏng S0 → S9</b>"
+        f"<div><b>Đang chạy mô phỏng S0 → S9{suffix}</b>"
         "<span>SimPy dựng sự kiện kho · mô phỏng mạng từng giây · LightGBM dự báo · CP-SAT tối ưu điều phối.</span></div>"
         "</div>"
     )
@@ -559,6 +578,9 @@ def network_budget_html(result: dict[str, Any]) -> str:
     high_req = float(ts.get("high_res_required_mbps", 0.0))
     assumptions = budget.get("assumptions", {})
     headroom = float(assumptions.get("design_headroom_factor", 1.25))
+    cam_total = int(assumptions.get("cameras_total", 25))
+    cam_rate = float(assumptions.get("camera_mbps", 4.0))
+    high_rate = float(assumptions.get("high_res_camera_mbps", 8.0))
     scale = max(offered, required, cap_avg, cap_min, high_req, 1.0)
 
     def row(label: str, sub: str, value: float, cls: str, over: bool = False) -> str:
@@ -574,7 +596,12 @@ def network_budget_html(result: dict[str, Any]) -> str:
         )
 
     rows = (
-        row("Nhu cầu đề bài", "Camera 4MP + AGV + AI + thiết bị khác", offered, "c-demand")
+        row(
+            "Nhu cầu đề bài",
+            f"{cam_total} camera × {cam_rate:g} Mbps + AGV + AI + thiết bị khác",
+            offered,
+            "c-demand",
+        )
         + row(
             "Yêu cầu thiết kế UL",
             f"Đã cộng dự phòng {str(headroom).replace('.', ',')}×",
@@ -584,7 +611,7 @@ def network_budget_html(result: dict[str, Any]) -> str:
         + row("Năng lực UL trung bình", f"Profile {result['network_short']}", cap_avg, "c-capacity", over=cap_avg < required)
         + row("Năng lực UL thấp nhất", "Thời điểm kênh xấu nhất", cap_min, "c-min", over=cap_min < required)
         + row(
-            "Kịch bản camera 8 Mbps",
+            f"Kịch bản camera {high_rate:g} Mbps",
             f"Yêu cầu {high_req:.1f} Mbps — {'đạt' if ts.get('meets_high_res') else 'không đạt'}",
             high_req,
             "c-high",
@@ -750,10 +777,13 @@ def run_info_card_html(result: dict[str, Any]) -> str:
     fmeta = metrics.get("forecast_meta", {})
     model = fmeta.get("model", {}) if isinstance(fmeta.get("model"), dict) else {}
     source = str(fmeta.get("b2_source", "formula"))
+    overrides = result.get("overrides") or {}
+    input_mode = f"Tự nhập · {len(overrides)} tham số" if overrides else "Giả định gốc (sim/configs)"
     rows = [
         ("Kịch bản", result["scenario_label"]),
         ("Mạng", result["network_label"]),
         ("Seed", str(result["seed"])),
+        ("Dữ liệu đầu vào", input_mode),
         ("Thời gian chạy", f'{result["elapsed_s"]:.1f} giây'),
         ("Thời điểm", result["ran_at"]),
         ("B2 source", "LightGBM (đã nạp mô hình)" if source == "lightgbm" else "Công thức (fallback)"),
@@ -765,26 +795,62 @@ def run_info_card_html(result: dict[str, Any]) -> str:
     body = "".join(
         f'<div class="rw-kv"><span>{esc(k)}</span><b>{esc(v)}</b></div>' for k, v in rows
     )
+    custom_html = ""
+    if overrides:
+        chips = "".join(
+            f'<span class="rw-custom-chip">{esc(INPUT_LABELS.get(k, k))} <b>{esc(input_value_text(k, v))}</b></span>'
+            for k, v in overrides.items()
+        )
+        custom_html = (
+            '<div class="rw-custom"><div class="rw-custom-head">Số liệu tự nhập cho lần chạy này</div>'
+            f'<div class="rw-custom-chips">{chips}</div>'
+            '<div class="rw-custom-note">Ghi đè vào bản sao cấu hình trong thư mục tạm, gắn nhãn giả định; '
+            "không sửa <code>sim/configs/</code>.</div></div>"
+        )
     return (
         '<div class="rw-card"><div class="rw-card-head"><div><div class="rw-kicker">Lần chạy</div>'
         "<h3>Thông tin mô phỏng</h3></div>"
         f'<span class="rw-pill">{esc(result["scenario"])} · seed {result["seed"]}</span></div>'
-        f'<div class="rw-kv-list">{body}</div></div>'
+        f'<div class="rw-kv-list">{body}</div>{custom_html}</div>'
     )
 
 
-def disclaimer_html() -> str:
+def disclaimer_html(custom: bool = False) -> str:
+    extra = (
+        " Lần chạy này dùng <b>số liệu tự nhập trên giao diện</b>: các giá trị được ghi đè vào "
+        "bản sao cấu hình trong thư mục tạm, gắn nhãn giả định và không lưu vào <code>sim/configs/</code>."
+        if custom
+        else ""
+    )
     return (
         '<div class="rw-disclaimer">' + icon("info")
         + "<div><b>Toàn bộ số liệu là kết quả mô phỏng</b>"
         "<p>Các tham số nằm trong <code>sim/configs/*.yaml</code> và đều được ghi nguồn, độ tin cậy; "
         "không phải số đo thực địa tại kho. AI trong phạm vi mô phỏng gồm B2 LightGBM, OR-Tools CP-SAT và "
-        "các chỉ số cảnh báo; không có thị giác máy tính, không gọi LLM/API bên ngoài. Quyết định điều phối chạy ở chế độ chạy bóng.</p></div></div>"
+        "các chỉ số cảnh báo; không có thị giác máy tính, không gọi LLM/API bên ngoài. Quyết định điều phối chạy ở chế độ chạy bóng."
+        f"{extra}</p></div></div>"
     )
 
 
 def summary_md_text(result: dict[str, Any]) -> str:
-    return result.get("summary_md", "")
+    text = result.get("summary_md", "")
+    overrides = result.get("overrides") or {}
+    if overrides:
+        lines = [
+            "",
+            "## Số liệu đầu vào tự nhập",
+            "",
+            "Người dùng nhập trên giao diện (giả định mô phỏng, không phải số đo thực địa):",
+            "",
+        ]
+        for key, value in overrides.items():
+            lines.append(f"- {INPUT_LABELS.get(key, key)}: **{input_value_text(key, value)}**")
+        lines += [
+            "",
+            "Các giá trị trên chỉ ghi đè bản sao cấu hình trong thư mục tạm; `sim/configs/` giữ nguyên.",
+        ]
+        text = text.rstrip("\n") + "\n" + "\n".join(lines) + "\n"
+    return text
 
 
 def recommendation_json_text(result: dict[str, Any]) -> str:

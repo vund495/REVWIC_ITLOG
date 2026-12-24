@@ -14,12 +14,17 @@ import streamlit as st
 from web import charts
 from web import components as ui
 from web.sim_runner import (
+    DEFAULT_INPUTS,
     NETWORK_NOTES,
     NETWORK_ORDER,
     NETWORK_SHORT,
+    NETWORK_UPLINK_DEFAULT,
     SCENARIO_LABELS,
     SCENARIO_ORDER,
+    ZONE_IDS,
+    ZONE_MIN_STAFF,
     SimulationError,
+    canonical_overrides,
     run_simulation,
 )
 from web.theme import LOGO_DARK_URL, build_css
@@ -39,9 +44,9 @@ st.markdown(f"<style>{build_css()}</style>", unsafe_allow_html=True)
 
 
 @st.cache_data(show_spinner=False, max_entries=24)
-def run_cached(scenario: str, network: str, seed: int) -> dict:
-    """Cache theo (kịch bản, mạng, seed) để đổi tab không phải chạy lại."""
-    return run_simulation(scenario, network, seed)
+def run_cached(scenario: str, network: str, seed: int, overrides_key: tuple = ()) -> dict:
+    """Cache theo (kịch bản, mạng, seed, số liệu tự nhập) để đổi tab không chạy lại."""
+    return run_simulation(scenario, network, seed, dict(overrides_key) if overrides_key else None)
 
 
 # ---------------------------------------------------------------------------
@@ -86,6 +91,156 @@ with st.sidebar:
             key="rw_seed",
         )
     )
+
+    zone_short = {
+        "receiving": "Nhận hàng",
+        "putaway": "Cất hàng",
+        "picking": "Lấy hàng",
+        "packing": "Đóng gói",
+        "shipping": "Xuất hàng",
+    }
+    overrides: dict[str, int | float] = {}
+    with st.expander("Số liệu đầu vào (tuỳ chọn)", expanded=False):
+        st.caption(
+            "Nhập quy mô kho, nhân sự, camera/AGV và năng lực uplink của bạn. "
+            "Không bật thì dùng bộ giả định gốc trong sim/configs."
+        )
+        use_custom = st.toggle("Dùng số liệu tự nhập", value=False, key="rw_custom_on")
+        if use_custom:
+            st.markdown('<div class="rw-side-sub">Vận hành kho</div>', unsafe_allow_html=True)
+            orders = int(
+                st.number_input(
+                    "Đơn nền mỗi giờ",
+                    min_value=20,
+                    max_value=500,
+                    value=int(DEFAULT_INPUTS["orders_per_hour"]),
+                    step=10,
+                    key="rw_in_orders",
+                )
+            )
+            staff_vals: dict[str, int] = {}
+            staff_cols = st.columns(2)
+            for idx, zid in enumerate(ZONE_IDS):
+                with staff_cols[idx % 2]:
+                    staff_vals[zid] = int(
+                        st.number_input(
+                            zone_short[zid],
+                            min_value=int(ZONE_MIN_STAFF[zid]),
+                            max_value=60,
+                            value=int(DEFAULT_INPUTS[f"staff_{zid}"]),
+                            step=1,
+                            key=f"rw_in_staff_{zid}",
+                        )
+                    )
+
+            st.markdown(
+                '<div class="rw-side-sub">Camera, AGV &amp; dự phòng</div>', unsafe_allow_html=True
+            )
+            clusters = int(
+                st.number_input(
+                    "Số cụm camera",
+                    min_value=1,
+                    max_value=10,
+                    value=int(DEFAULT_INPUTS["clusters"]),
+                    step=1,
+                    key="rw_in_clusters",
+                )
+            )
+            cams = int(
+                st.number_input(
+                    "Camera mỗi cụm",
+                    min_value=1,
+                    max_value=10,
+                    value=int(DEFAULT_INPUTS["cameras_per_cluster"]),
+                    step=1,
+                    key="rw_in_cams",
+                )
+            )
+            cam_mbps = float(
+                st.number_input(
+                    "Băng thông mỗi camera (Mbps)",
+                    min_value=1.0,
+                    max_value=16.0,
+                    value=float(DEFAULT_INPUTS["camera_mbps"]),
+                    step=0.5,
+                    key="rw_in_cam_mbps",
+                )
+            )
+            agv = int(
+                st.number_input(
+                    "Số AGV",
+                    min_value=0,
+                    max_value=20,
+                    value=int(DEFAULT_INPUTS["agv_count"]),
+                    step=1,
+                    key="rw_in_agv",
+                )
+            )
+            agv_video = float(
+                st.number_input(
+                    "Video mỗi AGV (Mbps)",
+                    min_value=0.0,
+                    max_value=4.0,
+                    value=float(DEFAULT_INPUTS["agv_video_mbps"]),
+                    step=0.5,
+                    key="rw_in_agv_video",
+                )
+            )
+            headroom = float(
+                st.number_input(
+                    "Dự phòng thiết kế (×)",
+                    min_value=1.0,
+                    max_value=2.0,
+                    value=float(DEFAULT_INPUTS["design_headroom_factor"]),
+                    step=0.05,
+                    key="rw_in_headroom",
+                )
+            )
+
+            st.markdown('<div class="rw-side-sub">Mạng đang chọn</div>', unsafe_allow_html=True)
+            uplink_default = float(NETWORK_UPLINK_DEFAULT.get(network, 400.0))
+            uplink = float(
+                st.number_input(
+                    f"Năng lực uplink {NETWORK_SHORT[network]} (Mbps)",
+                    min_value=10.0,
+                    max_value=2000.0,
+                    value=uplink_default,
+                    step=10.0,
+                    key=f"rw_in_uplink_{network}",
+                )
+            )
+            st.caption(
+                f"Mặc định profile {network}: {uplink_default:g} Mbps. "
+                "Sửa nếu bạn muốn mô phỏng năng lực uplink thực tế hơn."
+            )
+
+            candidates: dict[str, tuple[int | float, int | float]] = {
+                "orders_per_hour": (orders, DEFAULT_INPUTS["orders_per_hour"]),
+                **{
+                    f"staff_{zid}": (
+                        staff_vals[zid],
+                        DEFAULT_INPUTS[f"staff_{zid}"],
+                    )
+                    for zid in ZONE_IDS
+                },
+                "clusters": (clusters, DEFAULT_INPUTS["clusters"]),
+                "cameras_per_cluster": (cams, DEFAULT_INPUTS["cameras_per_cluster"]),
+                "camera_mbps": (cam_mbps, DEFAULT_INPUTS["camera_mbps"]),
+                "agv_count": (agv, DEFAULT_INPUTS["agv_count"]),
+                "agv_video_mbps": (agv_video, DEFAULT_INPUTS["agv_video_mbps"]),
+                "design_headroom_factor": (headroom, DEFAULT_INPUTS["design_headroom_factor"]),
+            }
+            for key, (value, default) in candidates.items():
+                if isinstance(default, int):
+                    if int(value) != int(default):
+                        overrides[key] = int(value)
+                elif abs(float(value) - float(default)) > 1e-9:
+                    overrides[key] = round(float(value), 4)
+            if abs(uplink - uplink_default) > 1e-9:
+                overrides["uplink_capacity_mbps"] = round(uplink, 4)
+
+    overrides_key = canonical_overrides(overrides)
+
     run_clicked = st.button(
         "Chạy mô phỏng",
         type="primary",
@@ -99,21 +254,21 @@ with st.sidebar:
         unsafe_allow_html=True,
     )
 
-current = (scenario, network, seed)
+current = (scenario, network, seed, overrides_key)
 
 # ---------------------------------------------------------------------------
 # Hero + chạy mô phỏng
 # ---------------------------------------------------------------------------
 st.markdown(ui.hero_html(), unsafe_allow_html=True)
 
-last_run: tuple[str, str, int] | None = st.session_state.get("last_run")
+last_run: tuple[str, str, int, tuple] | None = st.session_state.get("last_run")
 
 
 def _show_error(exc: Exception) -> None:
     st.markdown(
         '<div class="rw-error"><h4>Không chạy được mô phỏng</h4>'
         "<p>Engine S0–S9 trả về lỗi hoặc thiếu artifact. Xem chi tiết bên dưới rồi thử lại "
-        "với kịch bản / mạng / seed khác.</p></div>",
+        "với kịch bản / mạng / seed / số liệu tự nhập khác.</p></div>",
         unsafe_allow_html=True,
     )
     st.code(str(exc), language="text")
@@ -121,7 +276,7 @@ def _show_error(exc: Exception) -> None:
 
 if last_run is None or run_clicked:
     loading = st.empty()
-    loading.markdown(ui.loading_html(), unsafe_allow_html=True)
+    loading.markdown(ui.loading_html(custom=bool(overrides_key)), unsafe_allow_html=True)
     try:
         with st.spinner("Đang chạy mô phỏng S0 → S9 (khoảng 8 giây)..."):
             result = run_cached(*current)
@@ -143,10 +298,12 @@ else:
 assert last_run is not None
 
 # Cập nhật ô trạng thái trong sidebar sau khi có kết quả.
+_n_overrides = len(result.get("overrides") or {})
+_custom_note = f"<br>số liệu tự nhập · {_n_overrides} tham số" if _n_overrides else ""
 sidebar_last.markdown(
     '<div class="rw-side-last"><div class="k">Lần chạy gần nhất</div>'
     f'<div class="v">{ui.esc(result["scenario_label"])}</div>'
-    f'<div class="s">{ui.esc(result["network_label"])} · seed {result["seed"]}<br>'
+    f'<div class="s">{ui.esc(result["network_label"])} · seed {result["seed"]}{_custom_note}<br>'
     f'{result["elapsed_s"]:.1f} giây · {ui.esc(result["ran_at"])}</div></div>',
     unsafe_allow_html=True,
 )
@@ -237,10 +394,14 @@ with tab_forecast:
         st.markdown(ui.data_quality_card_html(result), unsafe_allow_html=True)
 
 with tab_network:
+    _a = result["traffic_budget"].get("assumptions", {})
+    _cam_total = int(_a.get("cameras_total", 25))
+    _cam_rate = float(_a.get("camera_mbps", 4.0))
+    _headroom_txt = f"{float(_a.get('design_headroom_factor', 1.25)):g}".replace(".", ",")
     st.markdown(
         '<p class="rw-lede">Mô phỏng mạng từng giây trong <b>43.200 giây</b> (08:00–20:00) cho profile đang chọn. '
-        "Nhu cầu gồm camera 4MP H.265, video AGV, AI metadata, điều khiển AGV, telemetry khu và thiết bị khác; "
-        "yêu cầu thiết kế cộng thêm dự phòng 1,25×.</p>",
+        f"Nhu cầu gồm <b>{_cam_total} camera</b> ({_cam_rate:g} Mbps/camera), video AGV, AI metadata, điều khiển AGV, "
+        f"telemetry khu và thiết bị khác; yêu cầu thiết kế cộng thêm dự phòng <b>{_headroom_txt}×</b>.</p>",
         unsafe_allow_html=True,
     )
     col_verdict, col_budget = st.columns([0.95, 1.05], gap="medium")
@@ -287,7 +448,7 @@ with tab_log:
             key="dl_recommendation",
         )
 
-st.markdown(ui.disclaimer_html(), unsafe_allow_html=True)
+st.markdown(ui.disclaimer_html(custom=bool(result.get("overrides"))), unsafe_allow_html=True)
 st.markdown(
     '<div class="rw-main-footer"><span><b>Smart WMS 5G</b> · Đề tài dự thi REV WIC 2026 · '
     "Trường Đại học Giao thông vận tải TP.HCM</span>"

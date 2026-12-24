@@ -32,15 +32,44 @@ Mỗi lần chạy, app gọi:
 
 ```bash
 python -m wms_sim.run --scenario <scenario> --network <network> --seed <seed> --out <thư mục tạm>
+# Khi người dùng nhập số liệu riêng (tuỳ chọn), thêm:
+#   --config <thư mục cấu hình tạm chứa bản sao 3 YAML đã ghi đè>
 ```
 
-Engine S0–S9 chạy trong thư mục tạm (~8 giây), app đọc `ground_truth.parquet`, `metrics.json`, `recommendation.json`, `traffic_summary.json`, `traffic_budget.json`, `run_manifest.json`, `summary.md` rồi xoá thư mục tạm — không ghi vào `sim/outputs/`. Kết quả được cache theo `(kịch bản, mạng, seed)` để đổi tab không phải chạy lại; đổi thiết lập ở thanh bên rồi bấm **Chạy mô phỏng** để áp dụng cấu hình mới.
+Engine S0–S9 chạy trong thư mục tạm (~8–15 giây), app đọc `ground_truth.parquet`, `metrics.json`, `recommendation.json`, `traffic_summary.json`, `traffic_budget.json`, `run_manifest.json`, `summary.md` rồi xoá thư mục tạm — không ghi vào `sim/outputs/`. Kết quả được cache theo `(kịch bản, mạng, seed, số liệu tự nhập)` để đổi tab không phải chạy lại; đổi thiết lập ở thanh bên rồi bấm **Chạy mô phỏng** để áp dụng cấu hình mới.
 
 ### Thanh bên
 
 - Chọn **kịch bản**: `Cao điểm 11.11 · 4,5× tải nền` hoặc `Ngày thường`.
 - Chọn **mạng**: `5G SA + MEC nội hạt`, `5G NSA`, `Wi-Fi 6`, `4G`, `OUTAGE`.
 - Đặt **seed mô phỏng** và bấm **Chạy mô phỏng**.
+- (Tuỳ chọn) Mở **Số liệu đầu vào (tuỳ chọn)** → bật **Dùng số liệu tự nhập** để nhập số liệu riêng; xem mục ngay dưới.
+
+### Số liệu đầu vào tuỳ chọn
+
+Mặc định app dùng nguyên bộ giả định trong `sim/configs/`. Khi bật **Dùng số liệu tự nhập** trong mục **Số liệu đầu vào (tuỳ chọn)** ở thanh bên, có thể nhập:
+
+| Tham số | Khoảng nhập | Mặc định gốc |
+|---|---|---|
+| Đơn nền mỗi giờ | 20–500 | 150 đơn/giờ |
+| Nhân sự 5 khu (Nhận / Cất / Lấy / Đóng gói / Xuất hàng) | không dưới `min_staff` gốc (3/4/8/6/3) – 60 | 6 / 8 / 14 / 10 / 7 người |
+| Số cụm camera | 1–10 | 5 cụm |
+| Camera mỗi cụm | 1–10 | 5 camera/cụm |
+| Băng thông mỗi camera | 1–16 Mbps (bước 0,5) | 4 Mbps |
+| Số AGV | 0–20 | 8 AGV |
+| Video mỗi AGV | 0–4 Mbps (bước 0,5) | 2 Mbps |
+| Dự phòng thiết kế | 1,0–2,0× (bước 0,05) | 1,25× |
+| Năng lực uplink của mạng đang chọn | 10–2000 Mbps (bước 10) | theo profile: 5G SA 400 · 5G NSA 120 · Wi-Fi 6 150 · 4G 20 · OUTAGE 400 Mbps |
+
+- Chỉ tham số **khác giá trị mặc định** được tính là ghi đè và đưa vào cache; bấm **Chạy mô phỏng** để áp dụng.
+- App ghi bản sao `warehouse.yaml`, `network_profiles.yaml`, `policy.yaml` vào thư mục tạm, gắn `source: "Người dùng nhập trên giao diện (giả định mô phỏng)"`, `confidence: "giả định"`, tự hạ `min_staff` nếu nhân sự nhập thấp hơn và bảo đảm `capacity_bad_mbps ≤ capacity_mbps` cho Wi-Fi 6, rồi truyền `--config`; **`sim/configs/` không bị sửa**.
+- Khi có ghi đè, app hiển thị nhãn **Số liệu tự nhập · N tham số** ở thanh kết quả, liệt kê từng tham số trong thẻ **Thông tin mô phỏng**, thêm mục **Số liệu đầu vào tự nhập** vào `summary.md` tải về, và cập nhật phần mô tả tab **Mạng 5G & băng thông** theo số camera/dự phòng mới.
+- Tắt **Dùng số liệu tự nhập** để quay về bộ giả định gốc (banner nhắc thiết lập đã đổi); bấm **Chạy mô phỏng** để áp dụng.
+
+**Ví dụ:** bật tự nhập, đặt *Đơn nền mỗi giờ* = 220, *Nhân sự lấy hàng* = 18, *Nhân sự đóng gói* = 12, *Số cụm camera* = 6, *Số AGV* = 10, *Năng lực uplink* (5G SA) = 150 Mbps rồi bấm **Chạy mô phỏng** (~10–15 giây):
+
+- Nhu cầu đề bài thành 30 camera × 4 Mbps (cùng AGV, AI, thiết bị khác) = 162,1 Mbps, cộng dự phòng 1,25× thành **202,7 Mbps** > năng lực **150 Mbps** → profile 5G SA chuyển từ ĐẠT sang **KHÔNG ĐẠT** (video chỉ nhận 92,2%, trễ p95 1,02 s); kết quả này được chụp ở ảnh 06–07.
+- Đây là số liệu giả định do người dùng nhập để thử phản ứng mô hình, không phải số đo thực địa.
 
 ### 4 tab nội dung
 
@@ -58,6 +87,8 @@ Engine S0–S9 chạy trong thư mục tạm (~8 giây), app đọc `ground_trut
 - [`docs/screenshots/03-du-bao-mo-hinh.png`](docs/screenshots/03-du-bao-mo-hinh.png) — so sánh B0/B1/B2, MAE theo chân trời, cảnh báo sớm và chất lượng dữ liệu
 - [`docs/screenshots/04-mang-5g-bang-thong.png`](docs/screenshots/04-mang-5g-bang-thong.png) — đánh giá profile mạng, ngân sách uplink và chất lượng truyền tải
 - [`docs/screenshots/05-nhat-ky-nguon.png`](docs/screenshots/05-nhat-ky-nguon.png) — nhật ký S0–S9, artifact, thông tin lần chạy và nút tải báo cáo
+- [`docs/screenshots/06-so-lieu-tu-nhap.png`](docs/screenshots/06-so-lieu-tu-nhap.png) — nhập số liệu riêng ở thanh bên (220 đơn/giờ, lấy hàng 18, đóng gói 12, 6 cụm camera, 10 AGV, uplink 5G SA 150 Mbps) và nhãn **Số liệu tự nhập · 6 tham số**
+- [`docs/screenshots/07-mang-tu-nhap-khong-dat.png`](docs/screenshots/07-mang-tu-nhap-khong-dat.png) — tab Mạng cập nhật theo số liệu tự nhập: 30 camera × 4 Mbps, dự phòng 1,25×, yêu cầu 202,7 Mbps > năng lực 150 Mbps → **KHÔNG ĐẠT**
 
 ## Cấu trúc dự án
 
@@ -65,10 +96,11 @@ Engine S0–S9 chạy trong thư mục tạm (~8 giây), app đọc `ground_trut
 .
 ├── streamlit_app.py              # App Streamlit live simulation (entrypoint deploy)
 ├── web/
-│   ├── sim_runner.py             # Gọi engine S0–S9 qua subprocess, đọc artifact
+│   ├── sim_runner.py             # Gọi engine S0–S9 qua subprocess, ghi đè cấu hình tạm
 │   ├── components.py             # Các khối HTML (hero, KPI, thẻ đề xuất, ...)
 │   ├── charts.py                 # Biểu đồ Altair
-│   └── theme.py                  # CSS + font REV WIC 2026
+│   ├── theme.py                  # CSS + font REV WIC 2026
+│   └── tests/test_custom_inputs.py  # Kiểm thử ghi đè số liệu tự nhập (không chạy engine)
 ├── static/
 │   ├── fonts/                    # Be Vietnam Pro (woff2, Vietnamese + Latin)
 │   └── brand/                    # logo-dark.svg, logo-light.svg, favicon
@@ -80,7 +112,7 @@ Engine S0–S9 chạy trong thư mục tạm (~8 giây), app đọc `ground_trut
 │   ├── pipeline-live.html                   # Sơ đồ chạy live standalone
 │   ├── pipeline-smart-wms-5g.html           # Tài liệu pipeline kỹ thuật S0–S9
 │   ├── hinh-1-kien-truc-4-lop-smart-wms-5g.png
-│   ├── screenshots/                         # Ảnh chụp giao diện web app (5 ảnh)
+│   ├── screenshots/                         # Ảnh chụp giao diện web app (7 ảnh)
 │   └── de-xuat-y-tuong-vong-1.pdf           # Bản đề xuất vòng 1 (5 trang, gồm bìa)
 ├── notebooks/
 │   ├── colab-smart-wms.ipynb     # Notebook Colab 23 ô (bản v7)
@@ -134,6 +166,8 @@ pytest
 python -m wms_sim.train
 ```
 
+Kiểm thử phần web (ghi đè số liệu tự nhập, không cần chạy engine) chạy từ thư mục gốc repo: `python -m pytest web/tests -q`.
+
 Kết quả mặc định nằm ở `sim/outputs/<scenario>__<network>__seed<seed>/`. Khi không có mô hình trong `sim/models/`, S5 vẫn chạy bằng B2 công thức (fallback B1/B0).
 
 ### 3. Chạy notebook trên Google Colab
@@ -179,8 +213,9 @@ Không cần biến môi trường hay dịch vụ phụ trợ. Lần chạy đ�
 
 ## Giả định & phạm vi
 
-- Các con số băng thông (4MP H.265, 22 Mbps/khu, 110 Mbps cho 5 khu, cần 135,2 Mbps → 169,0 Mbps UL), độ tươi dữ liệu 1 s và kết quả 5 mạng là **giả định mô phỏng có nguồn** trong YAML.
-- Trong 5 profile mạng, chỉ **5G SA** đạt ngân sách băng thông; các profile còn lại dùng làm đối chứng.
+- Các con số băng thông gốc (camera 4MP H.265, 22 Mbps/khu, 110 Mbps cho 5 khu, cần 135,2 Mbps → 169,0 Mbps UL), độ tươi dữ liệu 1 s và kết quả 5 mạng là **giả định mô phỏng có nguồn** trong YAML.
+- Với bộ giả định gốc trong `sim/configs/`, chỉ **5G SA** đạt ngân sách băng thông; các profile còn lại dùng làm đối chứng. Khi người dùng nhập số liệu khác, kết quả (kể cả ĐẠT/KHÔNG ĐẠT) thay đổi theo các giả định mới đó.
+- Số liệu người dùng tự nhập trên giao diện chỉ là **giả định mô phỏng** (nguồn ghi "Người dùng nhập trên giao diện", độ tin cậy "giả định"), ghi đè vào bản sao cấu hình trong thư mục tạm; không phải số đo thực địa và không sửa `sim/configs/`.
 - AI trong phạm vi mô phỏng gồm **B2 LightGBM + OR-Tools CP-SAT + chỉ số cảnh báo**; không có thị giác máy tính/YOLO, không đếm hàng chờ bằng camera và không gọi LLM/API AI bên ngoài.
-- Web app chạy engine trên dữ liệu giả định của repo (không kết nối WMS thật); đề xuất điều phối được duyệt trong mô phỏng ở chế độ chạy bóng. Dashboard tĩnh trong `docs/` là bản bổ trợ, dùng dữ liệu tính sẵn.
+- Web app chạy engine trên dữ liệu giả định của repo hoặc số liệu người dùng tự nhập (đều là giả định; không kết nối WMS thật); đề xuất điều phối được duyệt trong mô phỏng ở chế độ chạy bóng. Dashboard tĩnh trong `docs/` là bản bổ trợ, dùng dữ liệu tính sẵn.
 - Bộ nhận diện (màu, logo, favicon) và font Be Vietnam Pro trong `static/` thuộc REV WIC / Google Fonts (SIL Open Font License).

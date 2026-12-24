@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -67,6 +68,177 @@ for _key in SCENARIO_ORDER:
     SCENARIO_LABELS[_key] = f"{_base} · {_mult_txt}× tải nền"
 
 
+def _unwrap(node: Any) -> Any:
+    return node["value"] if isinstance(node, dict) and "value" in node else node
+
+
+# ---------------------------------------------------------------------------
+# Số liệu đầu vào tuỳ chọn (người dùng nhập trên giao diện)
+# Mặc định lấy đúng bộ giả định gốc trong sim/configs; giá trị khác mặc định sẽ
+# được ghi đè vào một bản sao cấu hình trong thư mục tạm (không sửa sim/configs).
+# ---------------------------------------------------------------------------
+ZONE_MIN_STAFF: dict[str, int] = {
+    z["id"]: int(z.get("min_staff", 1)) for z in _WAREHOUSE["zones"]
+}
+_TRAFFIC_DEFAULTS = _WAREHOUSE["traffic"]
+NETWORK_UPLINK_DEFAULT: dict[str, float] = {
+    name: float(_unwrap(profile["uplink"]["capacity_mbps"]))
+    for name, profile in _NETWORKS.items()
+}
+
+DEFAULT_INPUTS: dict[str, int | float] = {
+    "orders_per_hour": int(_unwrap(_WAREHOUSE["orders"]["base_per_hour"])),
+    **{f"staff_{z['id']}": int(z["staff"]) for z in _WAREHOUSE["zones"]},
+    "clusters": int(_unwrap(_TRAFFIC_DEFAULTS["clusters"])),
+    "cameras_per_cluster": int(_unwrap(_TRAFFIC_DEFAULTS["cameras_per_cluster"])),
+    "camera_mbps": float(_unwrap(_TRAFFIC_DEFAULTS["camera_mbps"])),
+    "agv_count": int(_unwrap(_TRAFFIC_DEFAULTS["agv_count"])),
+    "agv_video_mbps": float(_unwrap(_TRAFFIC_DEFAULTS["agv_video_mbps"])),
+    "design_headroom_factor": float(_unwrap(_TRAFFIC_DEFAULTS["design_headroom_factor"])),
+}
+
+INPUT_LABELS: dict[str, str] = {
+    "orders_per_hour": "Đơn nền mỗi giờ",
+    "staff_receiving": "Nhân sự nhận hàng",
+    "staff_putaway": "Nhân sự cất hàng",
+    "staff_picking": "Nhân sự lấy hàng",
+    "staff_packing": "Nhân sự đóng gói",
+    "staff_shipping": "Nhân sự xuất hàng",
+    "clusters": "Số cụm camera",
+    "cameras_per_cluster": "Camera mỗi cụm",
+    "camera_mbps": "Băng thông mỗi camera",
+    "agv_count": "Số AGV",
+    "agv_video_mbps": "Video mỗi AGV",
+    "design_headroom_factor": "Dự phòng thiết kế",
+    "uplink_capacity_mbps": "Năng lực uplink",
+}
+_INPUT_ORDER: list[str] = list(INPUT_LABELS)
+_INPUT_UNITS: dict[str, str] = {
+    "orders_per_hour": "đơn/giờ",
+    "staff_receiving": "người",
+    "staff_putaway": "người",
+    "staff_picking": "người",
+    "staff_packing": "người",
+    "staff_shipping": "người",
+    "clusters": "cụm",
+    "cameras_per_cluster": "camera/cụm",
+    "agv_count": "AGV",
+    "uplink_capacity_mbps": "Mbps",
+}
+_INT_INPUTS = {
+    "orders_per_hour",
+    "staff_receiving",
+    "staff_putaway",
+    "staff_picking",
+    "staff_packing",
+    "staff_shipping",
+    "clusters",
+    "cameras_per_cluster",
+    "agv_count",
+}
+_FLOAT_INPUTS = {
+    "camera_mbps",
+    "agv_video_mbps",
+    "design_headroom_factor",
+    "uplink_capacity_mbps",
+}
+_STAFF_KEYS = {f"staff_{zid}": zid for zid in ZONE_IDS}
+_TRAFFIC_KEYS = {
+    "clusters": "clusters",
+    "cameras_per_cluster": "cameras_per_cluster",
+    "camera_mbps": "camera_mbps",
+    "agv_count": "agv_count",
+    "agv_video_mbps": "agv_video_mbps",
+    "design_headroom_factor": "design_headroom_factor",
+}
+CUSTOM_SOURCE = "Người dùng nhập trên giao diện (giả định mô phỏng)"
+
+
+def input_value_text(key: str, value: Any) -> str:
+    """Định dạng một giá trị tự nhập để hiển thị (kèm đơn vị)."""
+    if key in ("camera_mbps", "agv_video_mbps"):
+        return f"{float(value):g} Mbps"
+    if key == "design_headroom_factor":
+        return f"×{float(value):g}".replace(".", ",")
+    raw = f"{int(round(float(value))):,}" if key in _INT_INPUTS else f"{float(value):g}"
+    unit = _INPUT_UNITS.get(key, "")
+    return f"{raw} {unit}".strip()
+
+
+def _clean_overrides(overrides: dict[str, Any] | None) -> dict[str, Any]:
+    """Chuẩn hoá + kiểm tra danh sách tham số tự nhập, giữ thứ tự hiển thị."""
+    clean: dict[str, Any] = {}
+    for key, value in (overrides or {}).items():
+        if value is None:
+            continue
+        if key in _INT_INPUTS:
+            clean[key] = int(round(float(value)))
+        elif key in _FLOAT_INPUTS:
+            clean[key] = round(float(value), 4)
+        else:
+            raise SimulationError(f"Tham số tự nhập không được hỗ trợ: {key}")
+    return {k: clean[k] for k in _INPUT_ORDER if k in clean}
+
+
+def canonical_overrides(overrides: dict[str, Any] | None) -> tuple[tuple[str, Any], ...]:
+    """Dạng tuple băm được để làm khoá cache / so sánh thiết lập."""
+    return tuple(_clean_overrides(overrides).items())
+
+
+def _mark_param(node: dict[str, Any], value: Any) -> None:
+    node["value"] = value
+    node["source"] = CUSTOM_SOURCE
+    node["confidence"] = "giả định"
+
+
+def _write_custom_config(cfg_dir: Path, network: str, overrides: dict[str, Any]) -> None:
+    """Ghi bản sao 3 YAML vào thư mục tạm với các giá trị người dùng nhập."""
+    cfg_dir.mkdir(parents=True, exist_ok=True)
+    warehouse = yaml.safe_load((CONFIG_DIR / "warehouse.yaml").read_text(encoding="utf-8"))
+    networks = yaml.safe_load((CONFIG_DIR / "network_profiles.yaml").read_text(encoding="utf-8"))
+
+    if "orders_per_hour" in overrides:
+        _mark_param(warehouse["orders"]["base_per_hour"], overrides["orders_per_hour"])
+
+    staff_overrides = {k: v for k, v in overrides.items() if k in _STAFF_KEYS}
+    if staff_overrides:
+        for zone in warehouse["zones"]:
+            key = f"staff_{zone['id']}"
+            if key not in staff_overrides:
+                continue
+            staff = max(1, int(staff_overrides[key]))
+            zone["staff"] = staff
+            # Giữ ràng buộc min_staff <= staff để CP-SAT luôn có miền khả thi.
+            zone["min_staff"] = min(int(zone.get("min_staff", 1)), staff)
+        warehouse["staff_pool"]["total"] = sum(int(z["staff"]) for z in warehouse["zones"])
+
+    for key, yaml_key in _TRAFFIC_KEYS.items():
+        if key in overrides:
+            _mark_param(warehouse["traffic"][yaml_key], overrides[key])
+
+    if "uplink_capacity_mbps" in overrides:
+        profile = networks["profiles"][network]
+        uplink = profile["uplink"]
+        rated = float(overrides["uplink_capacity_mbps"])
+        _mark_param(uplink["capacity_mbps"], rated)
+        if "capacity_bad_mbps" in uplink:
+            bad = min(float(_unwrap(uplink["capacity_bad_mbps"])), rated)
+            _mark_param(uplink["capacity_bad_mbps"], bad)
+
+    warehouse.setdefault("meta", {})["note"] = (
+        "Bản sao cấu hình trong thư mục tạm của lần chạy giao diện: "
+        f"{len(overrides)} tham số do người dùng nhập, gắn nhãn giả định mô phỏng; "
+        "không phải số đo thực địa. Bản gốc sim/configs/ giữ nguyên."
+    )
+    (cfg_dir / "warehouse.yaml").write_text(
+        yaml.safe_dump(warehouse, allow_unicode=True, sort_keys=False), encoding="utf-8"
+    )
+    (cfg_dir / "network_profiles.yaml").write_text(
+        yaml.safe_dump(networks, allow_unicode=True, sort_keys=False), encoding="utf-8"
+    )
+    shutil.copyfile(CONFIG_DIR / "policy.yaml", cfg_dir / "policy.yaml")
+
+
 def clock(tick_min: int | float) -> str:
     """Đổi phút kể từ 08:00 sang giờ HH:MM."""
     total = SIM_START_MIN + int(round(float(tick_min)))
@@ -77,21 +249,32 @@ def _read_json(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def run_simulation(scenario: str, network: str, seed: int) -> dict[str, Any]:
+def run_simulation(
+    scenario: str,
+    network: str,
+    seed: int,
+    overrides: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     """Chạy ``python -m wms_sim.run`` trong thư mục tạm và trả về dữ liệu đã đọc.
 
     Mỗi lần gọi là một lần chạy thật của pipeline S0–S9 (SimPy + LightGBM + CP-SAT).
-    Không ghi gì vào ``sim/outputs`` và không giữ file tạm sau khi trả về.
+    Nếu ``overrides`` có giá trị, một bản sao 3 tệp YAML được ghi vào thư mục tạm
+    với các tham số người dùng nhập (nguồn ghi rõ "Người dùng nhập trên giao diện",
+    độ tin cậy "giả định") rồi truyền qua ``--config``. Không ghi gì vào
+    ``sim/outputs`` hay ``sim/configs`` và không giữ file tạm sau khi trả về.
     """
     if scenario not in SCENARIO_ORDER:
         raise SimulationError(f"Kịch bản không hợp lệ: {scenario}")
     if network not in NETWORK_ORDER:
         raise SimulationError(f"Profile mạng không hợp lệ: {network}")
     seed = int(seed)
+    clean = _clean_overrides(overrides)
 
     started = time.perf_counter()
     with tempfile.TemporaryDirectory(prefix="wms_live_") as tmp:
-        out = Path(tmp)
+        tmp_path = Path(tmp)
+        out = tmp_path / "out"
+        out.mkdir()
         cmd = [
             sys.executable,
             "-m",
@@ -105,6 +288,10 @@ def run_simulation(scenario: str, network: str, seed: int) -> dict[str, Any]:
             "--out",
             str(out),
         ]
+        if clean:
+            cfg_dir = tmp_path / "configs"
+            _write_custom_config(cfg_dir, network, clean)
+            cmd.extend(["--config", str(cfg_dir)])
         env = os.environ.copy()
         env["PYTHONIOENCODING"] = "utf-8"
         env["PYTHONUTF8"] = "1"
@@ -171,4 +358,6 @@ def run_simulation(scenario: str, network: str, seed: int) -> dict[str, Any]:
         "traffic_budget": traffic_budget,
         "manifest": manifest,
         "summary_md": summary_md,
+        "overrides": clean,
+        "custom_inputs": bool(clean),
     }
