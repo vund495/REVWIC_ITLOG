@@ -1,0 +1,76 @@
+# Smart WMS 5G — chính sách dự báo, tối ưu, duyệt (S5–S8)
+
+forecast:
+  model: B2
+  alert_threshold:
+    value: 0.60
+    range: [0.35, 0.80]
+    source: "Quét 0,35–0,70 trên seed test (python -m wms_sim.train) và trên bản demo; chọn theo chi phí FN:FP = 5:1, sẽ hiệu chỉnh theo log kho thật"
+    confidence: giả định
+  miss_cost: 5
+  false_alarm_cost: 1
+  b2_halflife_min: 2.0        # dữ liệu cũ ⇒ kéo dự báo về B0
+  uncertainty_base: 0.20      # độ bất định tương đối theo buffer
+  use_learned: true           # dùng LightGBM nếu đã có mô hình trong ml.model_dir
+  learned_model_dir: null     # null ⇒ sim/models; đặt đường dẫn nếu để chỗ khác
+
+ml:
+  # Quy tắc sinh dữ liệu huấn luyện — mọi tham số dưới đây được ghi vào dataset_meta.json
+  scenarios: [normal, "11.11"]
+  networks: [5G_SA, WIFI6]
+  train_seeds: "8-27"         # seed 7 để dành cho bản demo, không nằm trong train/test
+  test_seeds: "28-37"
+  lightgbm:
+    n_estimators: 400
+    learning_rate: 0.05
+    num_leaves: 31
+    min_data_in_leaf: 40
+    feature_fraction: 0.9
+    bagging_fraction: 0.9
+    bagging_freq: 1
+    seed: 2026
+    num_threads: 4
+
+alerts:
+  # Ngưỡng khởi tạo — sẽ hiệu chỉnh theo dữ liệu thực của kho.
+  horizons_view_min: [15, 30, 60]   # chân trời hiển thị cho trưởng ca
+  tiers:
+    safe_max: 0.70                  # < 70%  an toàn
+    watch_max: 0.85                 # 70–85% theo dõi
+    warn_max: 1.00                  # 85–100% cảnh báo; > 100% quá tải
+  guard:
+    min_backlog_units: 5            # tải ngắn: hàng chờ dưới 5 đơn
+    min_wait_min: 10                # và hàng chờ non hơn 10 phút
+
+optimize:
+  horizon_min: 15
+  weights:
+    sla: 1.0
+    move: 0.25
+    skill: 0.5
+    churn: 0.4
+  min_benefit_ratio: 3.0
+  max_moves_per_tick: 2
+  max_moves_per_run: 24
+  max_extra_staff: 3
+  min_dwell_min: 30
+  max_moves_per_shift: 3
+  surplus_below: 0.35
+
+approval:
+  approve: 0.72
+  modify: 0.15
+  reject: 0.13
+  latency_median_min: 4.0
+  latency_sigma: 0.35
+  reject_reasons:
+    - "Không đủ người ở khu nguồn"
+    - "Nhân viên đang dở việc"
+    - "Dự báo chưa đủ tin cậy"
+    - "Đã có phương án khác"
+
+evaluation:
+  # Ngưỡng cảnh báo dùng chung: `forecast.alert_threshold` ở trên là nguồn duy nhất
+  # (S6 chặn điều phối, S8 chấm phản hồi, S9 đo chỉ số đều đọc cùng một giá trị).
+  early_warning_target_min: 12
+  lookback_min: 30

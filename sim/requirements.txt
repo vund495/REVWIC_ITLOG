@@ -1,0 +1,13 @@
+# Bắt buộc
+pandas>=2.0
+numpy>=1.26
+PyYAML>=6.0
+pyarrow>=14        # artifact parquet
+simpy>=4.1         # S1: mô phỏng sự kiện rời rạc
+ortools>=9.8       # S6: CP-SAT
+
+# Khuyến nghị cho bản đầy đủ
+# scikit-learn>=1.4   # PR-AUC + mô hình B2
+# lightgbm>=4.0       # dự báo phần dư B2
+# matplotlib>=3.8     # hình cho báo cáo
+# pytest>=8           # kiểm thử

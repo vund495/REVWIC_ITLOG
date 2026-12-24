@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+
+# Jupyter / Colab
+.ipynb_checkpoints/
+
+# Caches & test artifacts
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Biến môi trường & secrets
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Artifact sinh ra khi chạy mô phỏng / huấn luyện lại
+sim/outputs/
+sim/data/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs / tạm
+*.log
+*.tmp

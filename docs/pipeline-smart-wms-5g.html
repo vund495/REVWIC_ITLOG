@@ -1,0 +1,1684 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart WMS 5G — Pipeline kỹ thuật</title>
+<style>
+:root{
+  --bg:#0f1115; --panel:#161a21; --panel2:#1c212b; --line:#2a3140;
+  --fg:#e6e9ef; --muted:#9aa4b2; --accent:#4da3ff; --accent2:#5ee0b0;
+  --warn:#ffb454; --danger:#ff6b6b; --code:#0b0e13;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--bg); color:var(--fg);
+  font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  font-size:16px; line-height:1.72;
+}
+.wrap{display:flex; max-width:1440px; margin:0 auto; gap:0}
+nav.toc{
+  width:320px; flex:0 0 320px; position:sticky; top:0; align-self:flex-start;
+  height:100vh; overflow-y:auto; padding:28px 18px 60px 24px;
+  border-right:1px solid var(--line); background:var(--panel);
+}
+nav.toc h2{
+  font-size:12px; letter-spacing:.14em; text-transform:uppercase;
+  color:var(--muted); margin:0 0 14px; font-weight:700;
+}
+nav.toc ul{list-style:none; padding-left:0; margin:0}
+nav.toc ul ul{padding-left:14px; border-left:1px solid var(--line); margin:4px 0 4px 6px}
+nav.toc li{margin:2px 0}
+nav.toc a{
+  color:var(--muted); text-decoration:none; font-size:13.5px; display:block;
+  padding:3px 8px; border-radius:6px; line-height:1.45;
+}
+nav.toc a:hover{color:var(--fg); background:var(--panel2)}
+nav.toc > ul > li > a{color:var(--fg); font-weight:600; font-size:14px}
+main{padding:40px 56px 140px; min-width:0; flex:1}
+h1,h2,h3,h4{line-height:1.28; font-weight:700}
+h1{font-size:34px; margin:0 0 6px; letter-spacing:-.5px}
+h2{
+  font-size:25px; margin:64px 0 18px; padding-bottom:10px;
+  border-bottom:1px solid var(--line);
+}
+h2::before{content:""; display:inline-block; width:5px; height:20px;
+  background:var(--accent); border-radius:3px; margin-right:12px; vertical-align:-3px}
+h3{font-size:19px; margin:38px 0 12px; color:var(--accent2)}
+h4{
+  font-size:12.5px; margin:26px 0 6px; color:var(--muted);
+  text-transform:uppercase; letter-spacing:.09em; font-weight:700;
+}
+p{margin:12px 0}
+a{color:var(--accent)}
+strong{color:#fff}
+em{color:#cdd6e2}
+hr{border:0; border-top:1px solid var(--line); margin:44px 0}
+ul,ol{padding-left:24px}
+li{margin:5px 0}
+code{
+  background:var(--code); color:#9fe6c1; padding:2px 6px; border-radius:4px;
+  font-family:"Cascadia Code",Consolas,"SF Mono",monospace; font-size:13.5px;
+}
+pre{
+  background:var(--code); border:1px solid var(--line); border-radius:10px;
+  padding:16px 18px; overflow-x:auto; margin:18px 0;
+}
+pre code{background:none; padding:0; color:#c8d3e0; font-size:13px; line-height:1.55}
+table{
+  width:100%; border-collapse:collapse; margin:20px 0; font-size:14.5px;
+  display:block; overflow-x:auto; white-space:nowrap;
+}
+th,td{border:1px solid var(--line); padding:9px 12px; text-align:left; vertical-align:top}
+th{background:var(--panel2); font-weight:700; color:#fff}
+tbody tr:nth-child(even){background:rgba(255,255,255,.018)}
+tbody tr:hover{background:rgba(77,163,255,.07)}
+blockquote{
+  margin:20px 0; padding:14px 18px; border-left:4px solid var(--accent);
+  background:var(--panel); border-radius:0 8px 8px 0; color:#cdd6e2;
+}
+.flow{
+  display:flex; flex-wrap:wrap; gap:8px; margin:26px 0 8px;
+}
+.flow span{
+  background:var(--panel2); border:1px solid var(--line); border-radius:999px;
+  padding:6px 14px; font-size:13px; color:var(--muted); white-space:nowrap;
+}
+.flow span b{color:var(--accent)}
+.flow span.core{border-color:#2b6b52; background:rgba(94,224,176,.09)}
+.flow span.core b{color:var(--accent2)}
+.lead{color:var(--muted); font-size:15px; margin:0 0 8px}
+@media (max-width:1100px){
+  nav.toc{display:none}
+  main{padding:28px 20px 90px}
+  h1{font-size:26px}
+}
+@media print{
+  nav.toc{display:none}
+  body{background:#fff; color:#000}
+  main{padding:0}
+  h2{page-break-after:avoid} table,pre{page-break-inside:avoid}
+  a{color:#000} code,pre{background:#f4f4f4; color:#000}
+  th,td{border-color:#bbb} th{background:#eee}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="toc">
+  <h2>Mục lục</h2>
+  <div class="toc">
+<ul>
+<li><a href="#0-cach-oc-tai-lieu-nay">0. Cách đọc tài liệu này</a></li>
+<li><a href="#1-so-o-pipeline-tong">1. Sơ đồ pipeline tổng</a></li>
+<li><a href="#2-hop-ong-du-lieu-giua-cac-buoc">2. Hợp đồng dữ liệu giữa các bước</a></li>
+<li><a href="#3-chi-tiet-tung-buoc">3. Chi tiết từng bước</a><ul>
+<li><a href="#s0-cau-hinh-hieu-chinh">S0 — Cấu hình &amp; hiệu chỉnh</a></li>
+<li><a href="#s1-sinh-su-kien-kho-simulator">S1 — Sinh sự kiện kho (Simulator)</a></li>
+<li><a href="#s2-truyen-qua-mang-network-emulator">S2 — Truyền qua mạng (Network Emulator) ⭐</a></li>
+<li><a href="#s3-thu-nhan-trang-thai">S3 — Thu nhận &amp; trạng thái</a></li>
+<li><a href="#s4-ac-trung-feature-engineering">S4 — Đặc trưng (Feature engineering)</a></li>
+<li><a href="#s5-du-bao-nghen">S5 — Dự báo nghẽn</a></li>
+<li><a href="#s6-toi-uu-ieu-phoi">S6 — Tối ưu điều phối</a></li>
+<li><a href="#s7-con-nguoi-duyet-thuc-thi">S7 — Con người duyệt &amp; thực thi</a></li>
+<li><a href="#s8-phan-hoi-hoc-lai">S8 — Phản hồi &amp; học lại</a></li>
+<li><a href="#s9-anh-gia-xuyen-suot">S9 — Đánh giá (xuyên suốt)</a></li>
+</ul>
+</li>
+<li><a href="#4-vi-du-xuyen-suot-mot-on-hang-i-qua-pipeline">4. Ví dụ xuyên suốt — một đơn hàng đi qua pipeline</a></li>
+<li><a href="#5-bang-iem-gay-va-cach-giam-sat">5. Bảng "điểm gãy" và cách giám sát</a></li>
+<li><a href="#6-truy-vet-nguoc-moi-muc-cua-form-uoc-sinh-boi-buoc-nao">6. Truy vết ngược — mỗi mục của form được sinh bởi bước nào</a></li>
+<li><a href="#7-checklist-truoc-khi-bat-au-code">7. Checklist trước khi bắt đầu code</a></li>
+</ul>
+</div>
+
+</nav>
+<main>
+<p class="lead">Đặc tả pipeline kỹ thuật · WIC-2026 · Smart WMS 5G</p><h1 id="smart-wms-5g-pipeline-ky-thuat-chi-tiet">Smart WMS 5G — Pipeline kỹ thuật chi tiết</h1>
+<p><strong>Tài liệu:</strong> Đặc tả pipeline xử lý của hệ thống <em>dự báo điểm nghẽn và điều phối nhân lực trong kho TMĐT ứng dụng 5G</em><br />
+<strong>Đối tượng đọc:</strong> nhóm kỹ thuật (dựng code) + nhóm hồ sơ (viết 5 trang dự thi)<br />
+<strong>Liên kết:</strong> <code>[F.mục n]</code> = mục <em>n</em> trong form đề tài WIC-2026; <code>[N.k]</code> = nguồn số <em>k</em> trong Phần B của file đề tài.<br />
+<strong>Bản động:</strong> mở <a href="pipeline-live.html">pipeline-live.html</a> để xem sơ đồ chạy live (5 giai đoạn, 5G vs Wi-Fi).</p>
+<div class="flow"><span><b>S0</b>&nbsp; Cấu hình</span><span><b>S1</b>&nbsp; Sinh sự kiện</span><span class="core"><b>S2</b>&nbsp; Mạng</span><span><b>S3</b>&nbsp; Thu nhận</span><span><b>S4</b>&nbsp; Đặc trưng</span><span><b>S5</b>&nbsp; Dự báo</span><span><b>S6</b>&nbsp; Tối ưu</span><span><b>S7</b>&nbsp; Duyệt & thực thi</span><span><b>S8</b>&nbsp; Phản hồi</span><span><b>S9</b>&nbsp; Đánh giá</span></div><hr />
+<h2 id="0-cach-oc-tai-lieu-nay">0. Cách đọc tài liệu này</h2>
+<p>Mỗi bước trong pipeline được trình bày theo <strong>6 khối cố định</strong>:</p>
+<ol>
+<li><strong>Mục tiêu</strong> — bước này tồn tại để làm gì (1 câu).</li>
+<li><strong>Vào → Ra</strong> — hợp đồng dữ liệu (schema).</li>
+<li><strong>Cách làm</strong> — thuật toán / cấu trúc dữ liệu.</li>
+<li><strong>Dẫn chứng</strong> — vì sao bước này <em>buộc phải có</em>: mục nào của form yêu cầu, và nguồn nào trong Phần B bảo vệ nó.</li>
+<li><strong>Vấn đề &amp; giải pháp</strong> — lỗi thực tế hay gặp + cách chặn.</li>
+<li><strong>Ví dụ thực tế</strong> — số cụ thể, kịch bản 11.11.</li>
+</ol>
+<blockquote>
+<p>Nguyên tắc: nếu xoá một bước mà <strong>không mục nào của form bị mất nội dung</strong>, thì bước đó là dư thừa. Mục 6 của tài liệu này làm phép kiểm tra ngược đó.</p>
+</blockquote>
+<hr />
+<h2 id="1-so-o-pipeline-tong">1. Sơ đồ pipeline tổng</h2>
+<pre><code>┌─────────────────────────────────────────────────────────────────────┐
+│  TẦNG GIẢ LẬP (offline, 1 lần)                                       │
+│                                                                      │
+│  ┌──────────┐    ┌──────────┐                                        │
+│  │ S0       │───▶│ S1       │                                        │
+│  │ Cấu hình │    │ Sinh sự  │  events.parquet                        │
+│  │ &amp; hiệu   │    │ kiện kho │  ground_truth.parquet                  │
+│  │ chỉnh    │    │ (SimPy)  │                                        │
+│  └──────────┘    └────┬─────┘                                        │
+└────────────────────────┼────────────────────────────────────────────┘
+                         │
+                    ┌────▼─────────────────┐
+                    │ S2  MẠNG             │  4 profile: 5G_SA / WIFI6 /
+                    │ (emulator)           │  4G / OUTAGE
+                    │ delay·loss·bw·QoS    │  → events_net.parquet
+                    └────┬─────────────────┘
+                         │  (dữ liệu bị méo: muộn, mất, trễ cụm)
+┌────────────────────────▼────────────────────────────────────────────┐
+│  TẦNG VẬN HÀNH (chạy mỗi 5 phút, gần thời gian thực)                 │
+│                                                                      │
+│  ┌──────────┐    ┌──────────┐    ┌──────────┐    ┌──────────┐       │
+│  │ S3       │───▶│ S4       │───▶│ S5       │───▶│ S6       │       │
+│  │ Thu nhận │    │ Đặc      │    │ Dự báo   │    │ Tối ưu   │       │
+│  │ &amp; trạng  │    │ trưng    │    │ nghẽn    │    │ điều phối │      │
+│  │ thái     │    │ (features)│   │ t+H      │    │ (CP-SAT) │       │
+│  └──────────┘    └──────────┘    └──────────┘    └────┬─────┘       │
+│       ▲                                                │             │
+│       │                                                ▼             │
+│  ┌────┴─────┐                                   ┌──────────┐         │
+│  │ S8       │◀──────────────────────────────────│ S7       │         │
+│  │ Phản hồi │      con người duyệt + thực thi   │ Duyệt &amp;  │         │
+│  │ &amp; học lại│                                   │ PDA      │         │
+│  └──────────┘                                   └──────────┘         │
+└─────────────────────────────────────────────────────────────────────┘
+                         │
+                    ┌────▼──────────────────────────────┐
+                    │ S9  ĐÁNH GIÁ (xuyên suốt)          │
+                    │ 4 policy × 4 mạng × 10 seed        │
+                    │ sensitivity sweep 200 tổ hợp       │
+                    └───────────────────────────────────┘
+</code></pre>
+<p><strong>Ba mốc thời gian khác nhau, đừng lẫn:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Mốc</th>
+<th>Chạy khi nào</th>
+<th>Mục đích</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Offline (S0→S2)</td>
+<td>1 lần, trước thí nghiệm</td>
+<td>Sinh dữ liệu</td>
+</tr>
+<tr>
+<td>Online (S3→S8)</td>
+<td>mỗi 5 phút</td>
+<td>Vòng vận hành</td>
+</tr>
+<tr>
+<td>Batch (S9)</td>
+<td>sau mỗi thay đổi</td>
+<td>Đo chất lượng</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="2-hop-ong-du-lieu-giua-cac-buoc">2. Hợp đồng dữ liệu giữa các bước</h2>
+<p>Đây là bảng quan trọng nhất khi chia việc. Hai người làm hai bước chỉ cần thống nhất bảng này.</p>
+<table>
+<thead>
+<tr>
+<th>Từ → Đến</th>
+<th>Tên artifact</th>
+<th>Khoá</th>
+<th>Bắt buộc có</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S0 → S1</td>
+<td><code>warehouse.yaml</code></td>
+<td>—</td>
+<td>zone, capacity, staff, walk_matrix</td>
+</tr>
+<tr>
+<td>S1 → S2</td>
+<td><code>events.parquet</code></td>
+<td><code>event_id</code></td>
+<td><code>ts_sim</code>, <code>type</code>, <code>zone</code>, <code>priority</code></td>
+</tr>
+<tr>
+<td>S2 → S3</td>
+<td><code>events_net.parquet</code></td>
+<td><code>event_id</code></td>
+<td><code>ts_emit</code>, <code>ts_arrive</code>, <code>dropped</code></td>
+</tr>
+<tr>
+<td>S3 → S4</td>
+<td><code>zone_state.parquet</code></td>
+<td><code>(ts_bucket, zone)</code></td>
+<td><code>queue_len</code>, <code>wip</code>, <code>staff</code>, <code>data_age_s</code></td>
+</tr>
+<tr>
+<td>S4 → S5</td>
+<td><code>features.parquet</code></td>
+<td><code>(ts_bucket, zone, H)</code></td>
+<td>toàn bộ feature, <strong>không có cột tương lai</strong></td>
+</tr>
+<tr>
+<td>S5 → S6</td>
+<td><code>forecast.json</code></td>
+<td><code>(zone, H)</code></td>
+<td><code>p_congested</code>, <code>queue_pred</code>, <code>ci_low/high</code></td>
+</tr>
+<tr>
+<td>S6 → S7</td>
+<td><code>recommendation.json</code></td>
+<td><code>rec_id</code></td>
+<td>danh sách move + <code>explain_text</code></td>
+</tr>
+<tr>
+<td>S7 → S8</td>
+<td><code>action_log.parquet</code></td>
+<td><code>rec_id</code></td>
+<td><code>decision</code> (approve/reject/modify), <code>latency</code></td>
+</tr>
+<tr>
+<td>S8 → S3/S5</td>
+<td><code>feedback.parquet</code></td>
+<td><code>event_id</code></td>
+<td>kết quả thực thi thực tế</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Quy tắc bất biến:</strong> mỗi bước chỉ được đọc artifact của bước trước, không đọc xuyên qua. Vi phạm quy tắc này là nguồn gốc của 90% lỗi "kết quả đẹp giả tạo".</p>
+<hr />
+<h2 id="3-chi-tiet-tung-buoc">3. Chi tiết từng bước</h2>
+<hr />
+<h3 id="s0-cau-hinh-hieu-chinh">S0 — Cấu hình &amp; hiệu chỉnh</h3>
+<h4 id="muc-tieu">Mục tiêu</h4>
+<p>Tách <strong>toàn bộ con số</strong> ra khỏi code, mỗi con số có nguồn. Không có bước này, khi đổi dữ liệu bạn phải sửa code ở 30 chỗ.</p>
+<h4 id="vao-ra">Vào → Ra</h4>
+<p><code>calibration.yaml</code> → <code>warehouse.yaml</code>, <code>network_profiles.yaml</code>, <code>policy.yaml</code></p>
+<h4 id="cach-lam">Cách làm</h4>
+<p>Ba file, mỗi dòng tham số có 4 trường bắt buộc:</p>
+<pre><code class="language-yaml">pick_time_mean_s:
+  value: 82
+  range: [60, 110]
+  source: &quot;time-study nội bộ 12/2025 + WERC DC Measures 2024&quot;
+  confidence: measured | benchmark | assumed
+</code></pre>
+<p><code>confidence = assumed</code> thì bắt buộc phải có <code>justification</code>.</p>
+<h4 id="dan-chung">Dẫn chứng</h4>
+<table>
+<thead>
+<tr>
+<th>Vì sao có bước này</th>
+<th>Nội dung dẫn chứng</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>[F.mục 1]</strong> yêu cầu ghi rõ <strong>loại dữ liệu</strong></td>
+<td>"Hồ sơ có thể sử dụng dữ liệu công khai, tổng hợp hoặc dữ liệu mẫu; <strong>ghi rõ loại dữ liệu</strong>" → S0 chính là nơi lưu vết loại dữ liệu của từng nhóm tham số</td>
+</tr>
+<tr>
+<td><strong>[F.mục 9]</strong> yêu cầu khai báo nguồn dữ liệu</td>
+<td>"Dữ liệu: 100% dữ liệu giả lập… tham số tham khảo từ tài liệu công khai <strong>[liệt kê nguồn]</strong>" → S0 sinh ra danh sách đó tự động</td>
+</tr>
+<tr>
+<td><strong>[N.5]</strong> sai số dự báo 4,53%–41,46% tuỳ tham số</td>
+<td>Chứng minh kết quả <strong>rất nhạy</strong> với tham số đầu vào → phải quản lý tham số có kỷ luật, không thể "đoán"</td>
+</tr>
+<tr>
+<td><strong>[N.13]</strong> ITU-R M.2410 là <strong>yêu cầu chuẩn</strong>, không phải hiệu năng thực tế</td>
+<td>Nếu không tách <code>confidence</code>, nhóm sẽ vô tình viết "kho đạt 1 ms" → sai về mặt học thuật</td>
+</tr>
+<tr>
+<td><strong>[N.5]</strong> khoảng trống: các nghiên cứu trước tách rời dự báo/mô phỏng/nhân lực</td>
+<td>Bước S0 là điểm nối duy nhất giữa ba mảng đó — bỏ đi thì hệ thống quay về đúng cái khoảng trống mà đề tài muốn lấp</td>
+</tr>
+</tbody>
+</table>
+<h4 id="van-e-giai-phap">Vấn đề &amp; giải pháp</h4>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Vấn đề</th>
+<th>Triệu chứng</th>
+<th>Giải pháp</th>
+<th>Cách phát hiện</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Tham số mâu thuẫn nhau</td>
+<td>Utilization = 130% cả ngày (vô lý) hoặc 3% (không bao giờ nghẽn)</td>
+<td>Test sanity: <code>0.65 ≤ util_ngày_thường ≤ 0.90</code></td>
+<td><code>pytest tests/test_calibration.py</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Lệch đơn vị giờ/phút</td>
+<td>Hệ thống nhanh/chậm đúng 60 lần</td>
+<td>Đặt tên biến có đơn vị: <code>_per_hour</code>, <code>_s</code>, <code>_per_min</code>; cấm tên trơn</td>
+<td>Review + lint rule</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Magic number lọt vào code</td>
+<td><code>if util &gt; 0.9</code> rải rác</td>
+<td><code>grep -rn "0\.[0-9]" sim/ forecast/</code> phải rỗng</td>
+<td>CI</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Tham số mượn từ nguồn không phù hợp</td>
+<td>Dùng năng suất kho Amazon cho kho VN</td>
+<td>Trường <code>source</code> + <code>confidence</code>, review chéo</td>
+<td>Review</td>
+</tr>
+</tbody>
+</table>
+<h4 id="vi-du-thuc-te">Ví dụ thực tế</h4>
+<p>Nhóm lấy <code>capacity = 45 đơn/giờ/trạm</code> từ WERC. Nhưng code hiểu là <code>45 đơn/phút</code>. Kết quả: một kho 5 zone có năng lực 13.500 đơn/phút → không bao giờ nghẽn → toàn bộ mô hình dự báo học ra "luôn bình thường", F1 = 0. Mất 2 tuần mới phát hiện vì <strong>không có test sanity</strong>. Test ở dòng 1 của bảng trên chặn lỗi này trong 3 giây.</p>
+<hr />
+<h3 id="s1-sinh-su-kien-kho-simulator">S1 — Sinh sự kiện kho (Simulator)</h3>
+<h4 id="muc-tieu_1">Mục tiêu</h4>
+<p>Sinh ra dòng sự kiện vận hành <strong>và</strong> một bộ "chân lý" (ground truth) để sau này đo được mô hình sai bao nhiêu.</p>
+<h4 id="vao-ra_1">Vào → Ra</h4>
+<p><code>warehouse.yaml</code> → <code>events.parquet</code> (~300k dòng/ngày), <code>ground_truth.parquet</code></p>
+<h4 id="cach-lam_1">Cách làm</h4>
+<p>Bốn cơ chế, thiếu cơ chế nào là hỏng:</p>
+<pre><code class="language-python"># (1) Buffer HỮU HẠN — nguồn gốc của nghẽn
+station.buffer = simpy.Store(env, capacity=6)
+
+# (2) Lan truyền ngược khi tràn
+if not pack.accept(order):
+    order.state = &quot;BLOCKED&quot;
+    pick.zone_wip += 1          # nghẽn PACK → dồn về PICK
+
+# (3) Thời gian đi bộ là chi phí thật
+yield env.timeout(walk_matrix[src][dst])
+
+# (4) Đa kỹ năng — pack không làm được pick
+assert set(staff.skills) &amp; set(zone.required_skills)
+</code></pre>
+<p>Đến đơn: Non-homogeneous Poisson với λ(t) lấy từ <code>peaks.csv</code> (đỉnh 9.9 / 11.11 / Tết).<br />
+Thời gian phục vụ: LogNormal(μ từ calibration, σ tăng theo tải).</p>
+<h4 id="dan-chung_1">Dẫn chứng</h4>
+<table>
+<thead>
+<tr>
+<th>Vì sao có bước này</th>
+<th>Nội dung dẫn chứng</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>[F.mục 7]</strong> yêu cầu kế hoạch kiểm chứng 30–90 ngày</td>
+<td>"Xây mô phỏng kho (SimPy hoặc tương đương): sinh đơn theo phân phối có đỉnh giờ cao điểm, mô hình hóa các khu vực và nhân sự" → S1 chính là dòng này</td>
+</tr>
+<tr>
+<td><strong>[F.mục 4]</strong> yêu cầu chức năng thu thập dữ liệu</td>
+<td>"Thu thập dữ liệu sự kiện (đơn vào, quét mã, vị trí nhân viên/xe nâng/AMR, hàng chờ từng khu)" → schema event của S1 phải phủ đúng 5 loại này</td>
+</tr>
+<tr>
+<td><strong>[F.mục 1]</strong> khai báo dữ liệu giả lập</td>
+<td>"Dữ liệu giả lập (synthetic) được sinh từ mô hình mô phỏng kho" → chỉ hợp lệ nếu S1 thật sự mô phỏng, không phải random</td>
+</tr>
+<tr>
+<td><strong>[N.8]</strong> SimPy, giấy phép MIT</td>
+<td>Chọn công cụ có cơ sở, khai báo được ở <strong>[F.mục 9]</strong></td>
+</tr>
+<tr>
+<td><strong>[N.5]</strong> kết hợp <strong>học máy + mô phỏng sự kiện rời rạc (DES)</strong>, picking là nghẽn chính</td>
+<td>Nền phương pháp: DES là cách tiếp cận đã được công bố, không phải tự nghĩ</td>
+</tr>
+<tr>
+<td><strong>[N.6]</strong> MIT CTL: digital twin cho quy trình picking — khâu tốn nhiều lao động nhất</td>
+<td>Củng cố việc <strong>tập trung vào picking/packing</strong>, không dàn trải toàn kho</td>
+</tr>
+<tr>
+<td><strong>[N.7]</strong> Western University: digital twin + tối ưu gom đơn giảm 15,2% thời gian xử lý</td>
+<td>Mốc kỳ vọng thực tế để đặt mục tiêu ở <strong>[F.mục 6]</strong></td>
+</tr>
+</tbody>
+</table>
+<h4 id="van-e-giai-phap_1">Vấn đề &amp; giải pháp</h4>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Vấn đề</th>
+<th>Triệu chứng</th>
+<th>Giải pháp</th>
+<th>Cách phát hiện</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>Buffer vô hạn</strong></td>
+<td>Không bao giờ nghẽn; phải gán nhãn nghẽn bằng tay</td>
+<td><code>capacity=6</code> cố định + backpressure</td>
+<td><code>test_congestion_emerges</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Nghẽn không lan truyền</td>
+<td>Mỗi zone độc lập → bài toán thành 5 bài toán rời rạc, mất giá trị</td>
+<td>Backpressure đẩy WIP ngược dòng</td>
+<td>Test: nghẽn PACK phải làm tăng wip của PICK trong ≤ 5 phút</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Không tái lập được</td>
+<td>Mỗi lần chạy ra số khác</td>
+<td><code>seed</code> bắt buộc, <code>numpy.random.default_rng(seed)</code></td>
+<td>Chạy 2 lần, hash file phải giống</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Mô phỏng quá chậm</td>
+<td>1 ngày mô phỏng mất &gt; 10 phút → không sweep nổi 200 tổ hợp</td>
+<td>Tắt log, dùng <code>simpy.Environment</code> thuần, tránh vòng lặp Python thuần</td>
+<td>Đo <code>time python -m sim.run --days 1</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td>Thời gian đi bộ bị bỏ qua</td>
+<td>Mọi zone "cách nhau 0 giây" → điều phối vô nghĩa, optimizer luôn chuyển người</td>
+<td>Ma trận walk bắt buộc, mặc định 30–120 s</td>
+<td>Test: mọi cặp zone có walk &gt; 0</td>
+</tr>
+</tbody>
+</table>
+<h4 id="vi-du-thuc-te_1">Ví dụ thực tế</h4>
+<p>Ngày 11.11, λ tăng 3 lần. Khu PACK có 8 trạm × 6 slot = 48 đơn sức chứa. Lúc 09:31 hàng chờ chạm 48 → <code>accept()</code> trả <code>False</code> → 6 đơn bị chặn → <code>PICK_A.zone_wip</code> tăng từ 12 lên 18 trong 4 phút → <strong>nghẽn lan ngược</strong>. Đây chính là tín hiệu mà S5 sẽ học để dự báo trước 15 phút. Nếu buffer vô hạn, chuỗi này không bao giờ xảy ra và toàn bộ đề tài mất cơ sở.</p>
+<hr />
+<h3 id="s2-truyen-qua-mang-network-emulator">S2 — Truyền qua mạng (Network Emulator) ⭐</h3>
+<h4 id="muc-tieu_2">Mục tiêu</h4>
+<p>Làm cho dữ liệu <strong>bị méo giống thật</strong> trước khi hệ thống nhìn thấy. Đây là bước duy nhất biện minh cho chữ "5G" trong tên đề tài.</p>
+<h4 id="vao-ra_2">Vào → Ra</h4>
+<p><code>events.parquet</code> + <code>network_profiles.yaml</code> → <code>events_net.parquet</code> (có <code>ts_arrive</code>, <code>dropped</code>)</p>
+<h4 id="cach-lam_2">Cách làm</h4>
+<p>Bốn cơ chế (chi tiết đầy đủ ở tài liệu riêng): delay có đuôi, mất gói theo cụm (Gilbert–Elliott), băng thông chia sẻ (token bucket), ưu tiên QoS.</p>
+<pre><code class="language-python">if ev.priority == &quot;URLLC&quot;:        # task điều phối
+    loss, jitter = p.loss * 0.05, p.jitter * 0.2
+else:                              # video / quan sát
+    loss, jitter = p.loss, p.jitter * (1 + load)
+if ge.step(rng): return None       # mất theo cụm, không phải iid
+</code></pre>
+<h4 id="dan-chung_2">Dẫn chứng</h4>
+<table>
+<thead>
+<tr>
+<th>Vì sao có bước này</th>
+<th>Nội dung dẫn chứng</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>[F.mục 5]</strong> là mục nặng nhất của form</td>
+<td>Yêu cầu: "Nêu chỉ tiêu có thể đánh giá: thông lượng, chiều lên, độ trễ, độ tin cậy, mật độ, di động… So sánh 4G/Wi-Fi/NB-IoT… nêu giá trị bổ sung, giả định QoS/slicing/5G riêng và phương án dự phòng." <strong>Không có S2 thì mục này chỉ còn là văn xuôi.</strong></td>
+</tr>
+<tr>
+<td><strong>[F.mục 3]</strong> nêu hạn chế Wi-Fi trong kho</td>
+<td>"Kết nối Wi-Fi trong kho lớn dễ chập chờn khi chuyển vùng, nhiều vật cản kim loại và mật độ thiết bị cao" → S2 phải mô phỏng đúng 3 hiện tượng này, không chỉ "chậm"</td>
+</tr>
+<tr>
+<td><strong>[F.mục 7]</strong> yêu cầu đánh giá độ nhạy mạng</td>
+<td>"Mô phỏng ảnh hưởng của độ trễ/mất gói mạng (5G so với Wi-Fi/4G) lên chất lượng điều phối" → S2 là hạ tầng cho đúng câu này</td>
+</tr>
+<tr>
+<td><strong>[N.9]</strong> IEEE WFCS 2025, TU Dortmund — đo trong nhà máy thật: 5G tin cậy hơn <strong>75%</strong> so với Wi-Fi 6 cho AGV</td>
+<td>Bằng chứng học thuật <strong>ít thiên vị nhất</strong>; đây phải là nguồn chính, không phải tài liệu hãng</td>
+</tr>
+<tr>
+<td><strong>[N.10]</strong> Ericsson/Lufthansa LAX — Wi-Fi roaming gây trễ/mất kết nối; 2 trạm thay 17 AP, +70–80%</td>
+<td>Cơ sở cho cơ chế <strong>roaming drop</strong></td>
+</tr>
+<tr>
+<td><strong>[N.11]</strong> Ericsson/CJ Logistics — chi phí −15%, năng suất +20%</td>
+<td>Mốc cho <strong>[F.mục 6]</strong></td>
+</tr>
+<tr>
+<td><strong>[N.12]</strong> Celona — hơn 400 robot rơi kết nối Wi-Fi; 28 trạm thay ~120 AP</td>
+<td>Cơ sở cho <strong>mật độ thiết bị</strong></td>
+</tr>
+<tr>
+<td><strong>[N.13]</strong> ITU-R M.2410: 4 ms eMBB / 1 ms URLLC, 1 triệu thiết bị/km²</td>
+<td>Sàn lý thuyết — <strong>phải ghi "chuẩn hướng tới"</strong>, không phải số đo</td>
+</tr>
+<tr>
+<td><strong>[N.16]</strong> MIC: nhà mạng đã phủ 5G toàn quốc nhưng thiếu ứng dụng công nghiệp</td>
+<td>Chính là khoảng trống đề tài lấp → S2 biến khoảng trống đó thành thí nghiệm</td>
+</tr>
+</tbody>
+</table>
+<h4 id="van-e-giai-phap_2">Vấn đề &amp; giải pháp</h4>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Vấn đề</th>
+<th>Triệu chứng</th>
+<th>Giải pháp</th>
+<th>Cách phát hiện</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>Mô hình loss iid</strong> (<code>random()&lt;0.03</code>)</td>
+<td>Wi-Fi và 5G ra kết quả <strong>giống nhau</strong> → mất toàn bộ luận cứ 5G</td>
+<td>Gilbert–Elliott 2 trạng thái</td>
+<td>Test: cùng loss 3%, độ dài cụm mất trung bình của WIFI6 phải ≥ 5× của 5G</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Mất event nhưng hệ thống vẫn "thấy đủ"</td>
+<td>Không có <code>data_age</code> → S5 học trên dữ liệu sạch, test trên dữ liệu méo → sụp</td>
+<td>State store giữ <strong>last known value + tuổi của nó</strong></td>
+<td><code>test_data_age_increases</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>URLLC cũng bị mất</td>
+<td>Vô lý về nghiệp vụ: nhiệm vụ không bao giờ tới nhân viên</td>
+<td>Hàng đợi ưu tiên tuyệt đối, <code>loss×0.05</code></td>
+<td>Test: profile 5G_SA, loss của <code>TASK_ASSIGN</code> = 0</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Quên mô phỏng roaming</td>
+<td>Wi-Fi trông "chỉ chậm hơn 5G" thay vì "gãy kết nối"</td>
+<td>Sự kiện rớt 300–800 ms mỗi 60–120 s</td>
+<td>Test: WIFI6 có ≥ 1 lần <code>disconnect</code> mỗi 10 phút</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Không có đối chứng L0↔L1</td>
+<td>Hội đồng hỏi "số này em tự nghĩ ra à?"</td>
+<td>Chạy Clumsy/toxiproxy, so p50/p95 (lệch &lt; 25%)</td>
+<td><code>tests/test_l0_vs_l1.py</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td>Viết quá đà thành "đã thử 5G thật"</td>
+<td>Bị coi là khai không trung thực</td>
+<td>Luôn dùng từ "mô phỏng", "giả định", "hiệu chỉnh từ đo thực địa"</td>
+<td>Review từ ngữ trước khi nộp</td>
+</tr>
+</tbody>
+</table>
+<h4 id="vi-du-thuc-te_2">Ví dụ thực tế</h4>
+<p>Hai profile cùng <strong>loss trung bình 3%</strong>:</p>
+<pre><code>5G_SA   (thưa)  : ▁▁▁▁▁▁▁█▁▁▁▁▁▁▁▁▁▁█▁▁▁▁▁▁▁  → hệ thống bù được, gửi lại 1 gói
+WIFI6   (cụm)   : ▁▁▁▁███████████▁▁▁▁█████████▁  → mất 2–5 giây liên tục
+</code></pre>
+<p>Với cụm mất 4 giây, dashboard hiển thị trạng thái <strong>cũ 4 giây</strong> mà không biết là cũ → quyết định điều 4 người sang PACK trong khi PACK đã tự hết nghẽn. Đây là kiểu sai mà mô hình iid <strong>không bao giờ</strong> tạo ra. Chính khoảng cách này là nội dung của hình "loss vs SLA" trong hồ sơ.</p>
+<hr />
+<h3 id="s3-thu-nhan-trang-thai">S3 — Thu nhận &amp; trạng thái</h3>
+<h4 id="muc-tieu_3">Mục tiêu</h4>
+<p>Biến dòng sự kiện rời rạc, đến không đều, có thể trùng/muộn <strong>thành bảng trạng thái theo phút, có ghi tuổi dữ liệu</strong>.</p>
+<h4 id="vao-ra_3">Vào → Ra</h4>
+<p><code>events_net.parquet</code> → <code>zone_state.parquet</code> (1 dòng / zone / phút)</p>
+<h4 id="cach-lam_3">Cách làm</h4>
+<p>Điểm kỹ thuật quan trọng nhất: <strong>phân biệt hai mốc thời gian</strong>.</p>
+<pre><code class="language-python"># ts_emit  : lúc sự kiện xảy ra trong kho (giờ thật của thế giới)
+# ts_arrive: lúc hệ thống nhận được (đã qua mạng)
+# BUCKET THEO ts_emit — KHÔNG theo ts_arrive      ← đây là quy tắc sống còn
+
+data_age_s = now - max(ts_emit của zone)           # tuổi thông tin
+</code></pre>
+<p>Xử lý trùng: dedupe theo <code>event_id</code> (giữ bản đến sớm nhất).<br />
+Watermark: sự kiện đến muộn quá 5 phút bị đưa vào <code>late_events</code> (đo riêng, không tính vào state).</p>
+<h4 id="dan-chung_3">Dẫn chứng</h4>
+<table>
+<thead>
+<tr>
+<th>Vì sao có bước này</th>
+<th>Nội dung dẫn chứng</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>[F.mục 3]</strong> nêu hạn chế hiện trạng</td>
+<td>"Dữ liệu từ WMS, máy quét, camera và thiết bị rời rạc, <strong>cập nhật chậm</strong>, không có dự báo" → S3 chính là chỗ sửa "rời rạc + chậm", và <code>data_age</code> là thước đo cho chữ "chậm"</td>
+</tr>
+<tr>
+<td><strong>[F.mục 4]</strong> yêu cầu tầng biên</td>
+<td>"Biên (MEC/edge server tại kho): tiền xử lý, suy luận AI thời gian thực" → S3+S5+S6 là nội dung của tầng biên</td>
+</tr>
+<tr>
+<td><strong>[F.mục 5]</strong> phương án dự phòng</td>
+<td>"nếu mất 5G, thiết bị tự chuyển sang Wi-Fi hoặc chế độ offline có bộ đệm, <strong>đồng bộ lại khi có kết nối</strong>" → chỉ làm được nếu S3 có buffer + dedupe + watermark</td>
+</tr>
+<tr>
+<td><strong>[N.2]</strong> Dân trí: đơn kẹt ở kho, bưu kiện chất cao, nhân viên bị điều sang "chữa cháy"</td>
+<td>Bằng chứng hiện trạng: quản lý <strong>không có thông tin kịp thời</strong>. <code>data_age</code> định lượng đúng cái thiếu đó</td>
+</tr>
+<tr>
+<td><strong>[N.3]</strong> Savills: WMS/OMS đã tích hợp API với sàn</td>
+<td>Chứng minh tầng dữ liệu <strong>đã tồn tại</strong> → S3 chỉ cần chuẩn hoá, không phải xây từ đầu (tính khả thi)</td>
+</tr>
+</tbody>
+</table>
+<h4 id="van-e-giai-phap_3">Vấn đề &amp; giải pháp</h4>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Vấn đề</th>
+<th>Triệu chứng</th>
+<th>Giải pháp</th>
+<th>Cách phát hiện</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>Bucket theo <code>ts_arrive</code></strong></td>
+<td>Dữ liệu mạng chậm làm sự kiện "dịch" sang phút sau → chuỗi thời gian bị bóp méo, mô hình học sai</td>
+<td>Bucket theo <code>ts_emit</code>, chỉ dùng <code>ts_arrive</code> cho <code>data_age</code></td>
+<td>Test: cùng event, 2 profile mạng, state theo <code>ts_emit</code> phải <strong>giống nhau</strong></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Trùng sự kiện khi gửi lại</td>
+<td>Queue length bị đếm 2 lần → dự báo cao giả tạo</td>
+<td>Dedupe <code>event_id</code></td>
+<td>Test: bơm 10% trùng, state không đổi</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Mất event → <code>NaN</code></td>
+<td>Mô hình sụp hoặc điền 0 (sai nặng)</td>
+<td>Forward-fill <strong>kèm</strong> <code>data_age_s</code> + <code>is_stale</code> flag</td>
+<td>Test: <code>is_stale</code> bật khi <code>data_age &gt; 2×</code> chu kỳ</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Sự kiện đến muộn làm "nhảy" quá khứ</td>
+<td>Biểu đồ có bậc thang</td>
+<td>Watermark 5 phút, tách <code>late_events</code></td>
+<td>Báo cáo % late mỗi profile</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Zone không có sự kiện nào</td>
+<td>Zone "biến mất" khỏi bảng</td>
+<td>Reindex đầy đủ zone × phút, kể cả zone rỗng</td>
+<td>Test: số dòng = 5 zone × số phút</td>
+</tr>
+</tbody>
+</table>
+<h4 id="vi-du-thuc-te_3">Ví dụ thực tế</h4>
+<p>09:14:03 — nhân viên quét xong 1 đơn tại <code>PACK_A</code> (<code>ts_emit = 09:14:03</code>).<br />
+Trên 5G: đến lúc <code>09:14:03.022</code> → vào bucket 09:14.<br />
+Trên Wi-Fi đang roaming: đến lúc <code>09:14:03.610</code>, và gói tiếp theo mất → đơn kế tiếp chỉ đến lúc <code>09:14:05.4</code>.<br />
+Nếu bucket theo <code>ts_arrive</code>, hai đơn rơi vào 2 phút khác nhau → mô hình thấy "năng suất lúc 09:14 thấp hơn thật" → dự báo <strong>nghẽn giả</strong>. Đây là lỗi mà nhóm nào cũng mắc và không bao giờ tìm ra nếu không có test ở dòng 1.</p>
+<hr />
+<h3 id="s4-ac-trung-feature-engineering">S4 — Đặc trưng (Feature engineering)</h3>
+<h4 id="muc-tieu_4">Mục tiêu</h4>
+<p>Biến bảng trạng thái thành vector đầu vào cho mô hình, <strong>trong đó có cả thông tin về chất lượng mạng</strong>.</p>
+<h4 id="vao-ra_4">Vào → Ra</h4>
+<p><code>zone_state.parquet</code> → <code>features.parquet</code> (khoá: zone × phút × H)</p>
+<h4 id="cach-lam_4">Cách làm</h4>
+<p>Bảng 7 nhóm feature, cộng <strong>3 feature mạng</strong> (đây là chỗ phân biệt với mọi đồ án khác):</p>
+<table>
+<thead>
+<tr>
+<th>Nhóm</th>
+<th>Feature</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tải đến</td>
+<td><code>arrivals_5m</code>, <code>arrivals_15m</code>, <code>arrivals_slope</code>, <code>order_mix_*</code></td>
+</tr>
+<tr>
+<td>Tồn đọng</td>
+<td><code>wip_orders</code>, <code>queue_max</code>, <code>queue_p90</code></td>
+</tr>
+<tr>
+<td>Năng lực</td>
+<td><code>staff_count</code>, <code>skill_coverage</code>, <code>throughput_15m</code></td>
+</tr>
+<tr>
+<td>Sử dụng</td>
+<td><code>utilization_15m</code></td>
+</tr>
+<tr>
+<td>Trễ</td>
+<td><code>queueing_delay_mean</code>, <code>delay_p95</code></td>
+</tr>
+<tr>
+<td>Lịch</td>
+<td><code>hour_of_day</code>, <code>is_peak</code>, <code>shift_index</code>, <code>minutes_to_shift_end</code></td>
+</tr>
+<tr>
+<td><strong>Mạng</strong></td>
+<td><strong><code>data_age_s</code>, <code>loss_rate_1m</code>, <code>stale_flag</code></strong></td>
+</tr>
+</tbody>
+</table>
+<h4 id="dan-chung_4">Dẫn chứng</h4>
+<table>
+<thead>
+<tr>
+<th>Vì sao có bước này</th>
+<th>Nội dung dẫn chứng</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>[F.mục 3]</strong> điểm mới của đội</td>
+<td>"Điều phối nhân lực <strong>tách rời</strong> khỏi dữ liệu luồng hàng thời gian thực" → S4 là chỗ nối hai thứ đó lại; bỏ S4 thì quay về đúng hiện trạng bị chê</td>
+</tr>
+<tr>
+<td><strong>[F.mục 4]</strong> chức năng dự báo</td>
+<td>"Dự báo hàng đợi và xác suất nghẽn theo khu vực" → đầu vào của dự báo chính là S4</td>
+</tr>
+<tr>
+<td><strong>[F.mục 6]</strong> rủi ro mô hình lệch</td>
+<td>"Mô hình lệch so với thực tế → kiểm chứng và hiệu chỉnh" → <code>data_age</code>/<code>loss_rate</code> là biến giúp mô hình <strong>tự biết mình đang mù</strong></td>
+</tr>
+<tr>
+<td><strong>[N.5]</strong> sai số dự báo 4,53–41,46%</td>
+<td>Cho thấy dự báo hàng đợi rất nhạy với chất lượng dữ liệu đầu vào → phải đưa chất lượng dữ liệu vào feature</td>
+</tr>
+<tr>
+<td><strong>[N.6]</strong> MIT CTL dùng digital twin + ML dự báo <strong>nhu cầu nhân lực</strong></td>
+<td>Cơ sở học thuật cho việc dùng ML ở bước này thay vì luật if-else</td>
+</tr>
+</tbody>
+</table>
+<h4 id="van-e-giai-phap_4">Vấn đề &amp; giải pháp</h4>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Vấn đề</th>
+<th>Triệu chứng</th>
+<th>Giải pháp</th>
+<th>Cách phát hiện</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>Rò rỉ tương lai</strong> (leakage)</td>
+<td>Metric đẹp bất thường (F1 = 0,99)</td>
+<td>Cấm mọi cột chứa <code>t+</code>, <code>future</code>, <code>next_</code></td>
+<td>Test tự động quét tên cột</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Rò rỉ gián tiếp qua <code>queue_len</code> hiện tại</td>
+<td>Mô hình chỉ học "giữ nguyên" → B2 ≈ B0, không có giá trị</td>
+<td>Test: B2 phải vượt B0 ≥ 20%, nếu không thì xem lại feature</td>
+<td>So sánh 3 mức baseline</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Thiếu feature mạng</td>
+<td>Mô hình học trên dữ liệu sạch, test trên dữ liệu méo → sụp</td>
+<td>3 feature mạng bắt buộc</td>
+<td>Ablation: bỏ 3 feature này, F1 phải giảm rõ</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Feature tương quan cao</td>
+<td>Cây quyết định bị nhiễu, chậm</td>
+<td>Bỏ feature <code>corr &gt; 0.95</code></td>
+<td>Ma trận tương quan</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>NaN</code> khi mất gói</td>
+<td>Crash hoặc điền 0 (sai)</td>
+<td>Forward-fill + <code>stale_flag</code></td>
+<td>Test</td>
+</tr>
+</tbody>
+</table>
+<h4 id="vi-du-thuc-te_4">Ví dụ thực tế</h4>
+<p>09:20 trên Wi-Fi cao điểm: <code>data_age_s = 47</code>, <code>loss_rate_1m = 0,08</code>, <code>stale_flag = 1</code>. Trên 5G cùng thời điểm: <code>data_age_s = 8</code>, <code>loss_rate_1m = 0,001</code>, <code>stale_flag = 0</code>.<br />
+Nếu mô hình <strong>không</strong> có 3 cột này, nó sẽ dự báo PACK_A "sắp nghẽn P = 0,81" dựa trên dữ liệu cũ 47 giây — trong khi thực tế PACK đã tự xử lý xong. Có 3 cột này, mô hình hạ xuống P = 0,55 và hạ độ tin cậy. <strong>Đây là chỗ "AI biết mình không biết".</strong></p>
+<hr />
+<h3 id="s5-du-bao-nghen">S5 — Dự báo nghẽn</h3>
+<h4 id="muc-tieu_5">Mục tiêu</h4>
+<p>Với mỗi zone, đưa ra <code>P(nghẽn)</code> và <code>queue_len</code> dự kiến tại <code>t+H</code>, H ∈ {10, 15, 20, 30} phút — <strong>kèm 2 mức baseline để chứng minh mô hình có giá trị</strong>.</p>
+<h4 id="vao-ra_5">Vào → Ra</h4>
+<p><code>features.parquet</code> → <code>forecast.json</code></p>
+<h4 id="cach-lam_5">Cách làm</h4>
+<p>Ba mức, bắt buộc đủ:</p>
+<pre><code class="language-python"># B0 — Persistence: &quot;ngày mai giống hôm nay&quot;
+queue_pred = queue_now
+
+# B1 — Fluid / M-M-c: vật lý hàng chờ
+queue_pred = max(0, wip + (lam - mu * c) * H)
+
+# B2 — Lai: fluid + LightGBM học phần dư
+residual   = y_true - fluid_pred
+model.fit(X, residual)                      # ← đây là điểm kỹ thuật chính
+queue_pred = fluid_pred + model.predict(X)
+</code></pre>
+<p>Chia dữ liệu <strong>theo thời gian</strong>: train ngày thường, test ngày cao điểm.<br />
+Metric: MAE, RMSE, PR-AUC, F1 @ ngưỡng tuned, false alarm / zone / ca.</p>
+<h4 id="dan-chung_5">Dẫn chứng</h4>
+<table>
+<thead>
+<tr>
+<th>Vì sao có bước này</th>
+<th>Nội dung dẫn chứng</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>[F.mục 4]</strong> mục tiêu định lượng</td>
+<td>"Dự báo điểm nghẽn từng khu vực trong <strong>15–30 phút tới</strong>" → S5 phải trả đúng con số này, không phải "dự báo chung chung"</td>
+</tr>
+<tr>
+<td><strong>[F.mục 7]</strong> chỉ tiêu đánh giá</td>
+<td>"MAE/RMSE của hàng đợi; Precision/Recall/F1 khi phát hiện nghẽn; <strong>thời gian cảnh báo sớm</strong>" → S5 phải xuất đủ 3 nhóm chỉ tiêu</td>
+</tr>
+<tr>
+<td><strong>[F.mục 3]</strong> điểm mới</td>
+<td>"WMS ghi nhận những gì <strong>đã xảy ra</strong>, ít dự báo những gì <strong>sắp xảy ra</strong>" → B0 (persistence) chính là mô phỏng đúng cái hiện trạng đó, để chứng minh B2 hơn nó</td>
+</tr>
+<tr>
+<td><strong>[F.mục 6]</strong> rủi ro</td>
+<td>"Mô hình lệch so với thực tế" → bắt buộc có khoảng tin cậy và báo cáo cả trường hợp xấu</td>
+</tr>
+<tr>
+<td><strong>[N.5]</strong> Marinič &amp; Perko: ML + DES, <strong>picking là điểm nghẽn chính</strong>, sai số 4,53–41,46%</td>
+<td>Nguồn gần nhất với ý tưởng; cho cả <strong>phương pháp</strong> và <strong>mốc sai số kỳ vọng</strong></td>
+</tr>
+<tr>
+<td><strong>[N.5]</strong> khoảng trống: chưa có khung tích hợp cả dự báo + mô phỏng + nhân lực</td>
+<td>Đây là lý do S5 không được dừng ở dự báo — phải nối sang S6</td>
+</tr>
+<tr>
+<td><strong>[N.6][N.7]</strong> digital twin + ML dự báo nhu cầu nhân lực</td>
+<td>Cơ sở cho việc dùng ML để dự báo <strong>tải</strong>, làm đầu vào cho phân bổ người</td>
+</tr>
+</tbody>
+</table>
+<h4 id="van-e-giai-phap_5">Vấn đề &amp; giải pháp</h4>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Vấn đề</th>
+<th>Triệu chứng</th>
+<th>Giải pháp</th>
+<th>Cách phát hiện</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>Không có baseline B0</strong></td>
+<td>Hội đồng hỏi "hơn gì if-else?" và không trả lời được</td>
+<td>Bắt buộc in 3 dòng B0/B1/B2</td>
+<td>Test: bảng metric phải có ≥ 3 dòng</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Random split</td>
+<td>Metric cao giả tạo do rò rỉ giữa các phút liền kề</td>
+<td>Time-based split + block CV</td>
+<td>Test: <code>train.max_date &lt; test.min_date</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>Mẫu trùng lặp (autocorrelation)</td>
+<td>1 phút ra 1 mẫu nhưng H = 15 → mẫu chồng lấn, metric ảo</td>
+<td>Lấy mẫu thưa (mỗi H phút 1 mẫu) khi đánh giá</td>
+<td>Báo cáo cả 2 cách</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Mất cân bằng lớp (nghẽn hiếm)</td>
+<td>"Luôn dự báo không nghẽn" đạt accuracy 95%</td>
+<td>Dùng <strong>PR-AUC + F1</strong>, không dùng accuracy; <code>class_weight</code></td>
+<td>Báo cáo confusion matrix</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Ngưỡng chọn tuỳ tiện (0,5)</td>
+<td>False alarm quá nhiều → quản lý bỏ qua cảnh báo</td>
+<td>Tune ngưỡng theo <strong>chi phí</strong>: bỏ sót nghẽn đắt hơn báo nhầm 5×</td>
+<td>Đường cong chi phí</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Drift ngày cao điểm</td>
+<td>Model tốt ngày thường, tệ 11.11</td>
+<td>Train trên hỗn hợp + đánh giá riêng + báo cáo cả hai</td>
+<td>Bảng metric tách 2 kịch bản</td>
+</tr>
+</tbody>
+</table>
+<h4 id="vi-du-thuc-te_5">Ví dụ thực tế</h4>
+<p>09:20, zone <code>PACK_A</code>: <code>wip = 31</code>, <code>λ = 62 đơn/giờ</code>, <code>μ·c = 8 trạm × 46 = 368/giờ</code>... thực tế λ vượt μ·c tại một trạm → B1 fluid dự báo <code>queue(15p) = 31 + (62−46)×0,25 ≈ 35</code>.<br />
+B2 hiệu chỉnh xuống 41 vì học được rằng cuối ca (13:00) năng suất giảm ~12%.<br />
+Thực tế lúc 09:35 là 39 → B1 sai 4, B2 sai 2. B0 (persistence) dự báo 31 → sai 8.<br />
+<strong>B2 giảm MAE 75% so với B0.</strong> Đây là con số để đưa vào mục 7 của form.</p>
+<hr />
+<h3 id="s6-toi-uu-ieu-phoi">S6 — Tối ưu điều phối</h3>
+<h4 id="muc-tieu_6">Mục tiêu</h4>
+<p>Biến <code>P(nghẽn)</code> thành <strong>danh sách việc cụ thể cho từng người</strong>, tôn trọng kỹ năng, quãng đường và sức người.</p>
+<h4 id="vao-ra_6">Vào → Ra</h4>
+<p><code>forecast.json</code> + <code>calibration.yaml</code> → <code>recommendation.json</code></p>
+<h4 id="cach-lam_6">Cách làm</h4>
+<p>CP-SAT, bucket 5 phút, tầm nhìn 30 phút:</p>
+<pre><code>min  W_sla · Σ expected_late_orders(z,t)
+   + W_move · Σ walk_s(i, z→z') · move(i,t)
+   + W_skill · Σ mismatch(i,z) · assign(i,z,t)
+   + W_churn · Σ change(i,t)
+
+s.t. Σ_z assign(i,z,t) = 1
+     assign(i,z,t) = 0 nếu i thiếu kỹ năng của z
+     Σ_i assign(i,z,t) ≤ max_staff(z)
+     dwell(i,z) ≥ 30 phút nếu vừa chuyển
+     Σ_t move(i,t) ≤ 3
+</code></pre>
+<h4 id="dan-chung_6">Dẫn chứng</h4>
+<table>
+<thead>
+<tr>
+<th>Vì sao có bước này</th>
+<th>Nội dung dẫn chứng</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>[F.mục 4]</strong> chức năng tối ưu</td>
+<td>"Tối ưu điều phối nhân lực (bài toán tối ưu có ràng buộc: <strong>kỹ năng, ca, khoảng cách di chuyển, giới hạn đổi vị trí</strong>)" → 4 ràng buộc này <strong>là</strong> S6, không phải tuỳ chọn</td>
+</tr>
+<tr>
+<td><strong>[F.mục 2]</strong> nỗi đau hiện trạng</td>
+<td>"quản lý đứng quan sát rồi điều người <strong>'chạy lửa'</strong> khi đã ùn ứ" → S6 có <code>dwell</code> + <code>max_moves</code> chính là để chống "chạy lửa"</td>
+</tr>
+<tr>
+<td><strong>[F.mục 4]</strong> kịch bản ứng dụng</td>
+<td>"phát hiện khu đóng gói sẽ quá tải sau khoảng 20 phút, nên đề xuất chuyển <strong>4 nhân viên</strong> từ khu nhập hàng sang" → S6 phải ra được đúng dạng output này</td>
+</tr>
+<tr>
+<td><strong>[F.mục 6]</strong> rủi ro nhân viên phản đối</td>
+<td>"Nhân viên phản đối → hệ thống chỉ đề xuất, quản lý quyết định, có giải thích" → S6 phải sinh <strong><code>explain_text</code></strong>, không chỉ ra bảng số</td>
+</tr>
+<tr>
+<td><strong>[N.5]</strong> khoảng trống: chưa ai tích hợp dự báo + mô phỏng + <strong>lập kế hoạch nhân lực</strong></td>
+<td>S6 chính là mảnh thứ ba — có S6 mới lấp được khoảng trống</td>
+</tr>
+<tr>
+<td><strong>[N.7]</strong> tối ưu gom đơn giảm 15,2% thời gian xử lý (dữ liệu thật)</td>
+<td>Mốc kỳ vọng: S6 nhắm giảm ≥ 8% là thận trọng và bảo vệ được</td>
+</tr>
+<tr>
+<td><strong>[N.15]</strong> Viettel Post: tự động hoá logistics, năng lực xử lý +40%</td>
+<td>Cho thấy ngưỡng cải thiện khả thi trong ngành</td>
+</tr>
+</tbody>
+</table>
+<h4 id="van-e-giai-phap_6">Vấn đề &amp; giải pháp</h4>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Vấn đề</th>
+<th>Triệu chứng</th>
+<th>Giải pháp</th>
+<th>Cách phát hiện</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>Infeasible</strong> khi thiếu người</td>
+<td>Solver treo hoặc crash giữa ca</td>
+<td>Thêm biến slack cho ràng buộc mềm; hard constraint chỉ để kỹ năng</td>
+<td>Test mọi ca kể cả khi ốm 20% nhân sự</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>Chattering</strong> — đổi chỗ liên tục</td>
+<td>Nhân viên đi lại cả ca, năng suất giảm</td>
+<td><code>dwell ≥ 30 phút</code> + <code>Σmove ≤ 3</code></td>
+<td>Đo số lần chuyển/người/ca</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Đề xuất vô lý</td>
+<td>Chuyển 1 người đi 200 m để cứu 2 đơn</td>
+<td>Ngưỡng lợi ích tối thiểu: <code>gain &gt; 3× walk_cost</code></td>
+<td>Kiểm tra log đề xuất</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Solver chậm khi scale</td>
+<td>&gt; 2 s → trễ chu kỳ 5 phút</td>
+<td>Warm start từ nghiệm trước; giới hạn <code>max_time_in_seconds</code></td>
+<td>Đo thời gian solve</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Tối ưu cục bộ (chỉ nhìn 5 phút)</td>
+<td>Chuyển người xong 5 phút sau phải chuyển lại</td>
+<td>Tầm nhìn 30 phút, 6 bucket</td>
+<td>Test kịch bản cao điểm</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Không giải thích được</td>
+<td>Quản lý reject 50% vì "không hiểu"</td>
+<td><code>explain_text</code> bắt buộc, có số liệu</td>
+<td>Đếm tỷ lệ reject</td>
+</tr>
+</tbody>
+</table>
+<h4 id="vi-du-thuc-te_6">Ví dụ thực tế</h4>
+<p>09:20:30, hệ thống ra đề xuất:</p>
+<pre><code>PACK_A: P(nghẽn@15p) = 0.82, queue dự kiến 41 (ngưỡng 36)
+Đề xuất: chuyển EMP_004, 011, 019, 027 từ INBOUND → PACK_A lúc 09:25
+Chi phí: 4 × 90 s di chuyển = 6 phút công
+Kỳ vọng: giảm 23 đơn trễ SLA
+Ràng buộc đã kiểm: 4 người đều có skill pack (đạt), 
+                   EMP_011 mới chuyển lúc 08:50 → còn 20 phút dwell (đạt)
+</code></pre>
+<p>Nếu không có ràng buộc <code>dwell</code>, solver sẽ chọn thêm EMP_031 (vừa chuyển 08:58) → người đó đi lại 2 lần trong 30 phút. Đây chính là "chạy lửa" mà đề tài muốn xoá bỏ, và mục 6 của form đã nêu.</p>
+<hr />
+<h3 id="s7-con-nguoi-duyet-thuc-thi">S7 — Con người duyệt &amp; thực thi</h3>
+<h4 id="muc-tieu_7">Mục tiêu</h4>
+<p>Đưa đề xuất tới <strong>quản lý (duyệt) và nhân viên (nhận việc)</strong>, và ghi lại quyết định — vì quyết định của con người là dữ liệu.</p>
+<h4 id="vao-ra_7">Vào → Ra</h4>
+<p><code>recommendation.json</code> → <code>action_log.parquet</code></p>
+<h4 id="cach-lam_7">Cách làm</h4>
+<ul>
+<li>Control tower: 1 nút Approve / Reject / Sửa, kèm câu giải thích.</li>
+<li>PDA: 1 trang, 3 nút, polling 3 s, hàng đợi offline khi mất mạng.</li>
+<li>Log bắt buộc: ai duyệt, lúc nào, sửa gì.</li>
+</ul>
+<h4 id="dan-chung_7">Dẫn chứng</h4>
+<table>
+<thead>
+<tr>
+<th>Vì sao có bước này</th>
+<th>Nội dung dẫn chứng</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>[F.mục 4]</strong> kịch bản</td>
+<td>"Trưởng ca <strong>duyệt một chạm</strong>, nhân viên <strong>nhận nhiệm vụ trên thiết bị cầm tay</strong>" → S7 là đúng hai câu này</td>
+</tr>
+<tr>
+<td><strong>[F.mục 2]</strong> người dùng</td>
+<td>"Quản lý kho/trưởng ca (người ra quyết định chính), giám sát khu vực, <strong>nhân viên kho (nhận nhiệm vụ trên thiết bị cầm tay)</strong>"</td>
+</tr>
+<tr>
+<td><strong>[F.mục 6]</strong> rủi ro</td>
+<td>"Nhân viên phản đối → hệ thống <strong>chỉ đề xuất, quản lý quyết định</strong>, có giải thích" → S7 là cơ chế thực thi nguyên tắc này</td>
+</tr>
+<tr>
+<td><strong>[F.mục 6]</strong> hòa nhập</td>
+<td>"Giao diện đơn giản, đa ngôn ngữ, nhiệm vụ bằng <strong>biểu tượng</strong> cho người ít kinh nghiệm công nghệ" → ràng buộc thiết kế cho PDA</td>
+</tr>
+<tr>
+<td><strong>[N.10]</strong> Ericsson/Lufthansa: thiết bị quét mã cần kết nối <strong>24/7</strong></td>
+<td>Chứng minh thiết bị cầm tay là điểm nhạy cảm về mạng → PDA phải có offline queue</td>
+</tr>
+<tr>
+<td><strong>[N.2]</strong> Dân trí: nhân viên bị điều sang nhận/phân loại/bốc hàng</td>
+<td>Hiện trạng "điều người thủ công" — S7 là phiên bản có kiểm soát của chính việc đó</td>
+</tr>
+</tbody>
+</table>
+<h4 id="van-e-giai-phap_7">Vấn đề &amp; giải pháp</h4>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Vấn đề</th>
+<th>Triệu chứng</th>
+<th>Giải pháp</th>
+<th>Cách phát hiện</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Quản lý reject gần hết</td>
+<td>Hệ thống mất giá trị, chỉ là "màn hình đẹp"</td>
+<td>Theo dõi tỷ lệ reject; &gt; 40% → hiệu chỉnh trọng số / tăng giải thích</td>
+<td>Dashboard có ô "tỷ lệ chấp nhận"</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Nhân viên không nhận được task</td>
+<td>Mất mạng đúng lúc chuyển ca</td>
+<td>Offline queue + retry + hiển thị "chưa đồng bộ"</td>
+<td>Test kịch bản OUTAGE</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Duyệt muộn (5 phút sau)</td>
+<td>Đề xuất đã hết giá trị</td>
+<td>Đề xuất có <code>expires_at = +5 phút</code>, hết hạn tự huỷ</td>
+<td>Test TTL</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Duyệt xong nhưng không ai cập nhật kết quả</td>
+<td>Vòng phản hồi đứt</td>
+<td>Bắt buộc "Xong/Không thể" trước khi nhận việc mới</td>
+<td>Test: không cho nhận task mới khi task cũ chưa đóng</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Không log lý do reject</td>
+<td>Không học được gì</td>
+<td>Bắt buộc chọn lý do (3 lựa chọn nhanh)</td>
+<td>Kiểm tra schema log</td>
+</tr>
+</tbody>
+</table>
+<h4 id="vi-du-thuc-te_7">Ví dụ thực tế</h4>
+<p>09:21 — trưởng ca bấm Approve. 09:21:30 — EMP_004 nhận task trên PDA. 09:22:55 — EMP_004 bấm "Bắt đầu". 09:24:20 — bấm "Xong".<br />
+Toàn bộ 4 mốc này vào <code>action_log</code>. Từ đó tính được: <strong>thời gian từ cảnh báo đến thực thi = 3 phút 50 giây</strong>. Nếu con số này &gt; 15 phút thì mô hình dự báo 15 phút là <strong>vô dụng</strong> — và đó là một kết luận kỹ thuật quan trọng để báo cáo, không phải thất bại.</p>
+<hr />
+<h3 id="s8-phan-hoi-hoc-lai">S8 — Phản hồi &amp; học lại</h3>
+<h4 id="muc-tieu_8">Mục tiêu</h4>
+<p>Đóng vòng lặp: kết quả thực thi trở thành dữ liệu huấn luyện. Đây là thứ biến "demo" thành "hệ thống".</p>
+<h4 id="vao-ra_8">Vào → Ra</h4>
+<p><code>action_log.parquet</code> → <code>feedback.parquet</code> → cập nhật S3/S5</p>
+<h4 id="cach-lam_8">Cách làm</h4>
+<ul>
+<li>Ghi cả <strong>approve, reject, modify</strong> — không chỉ cái được duyệt.</li>
+<li>Đo <code>actual_outcome</code> (đơn có trễ không) bất kể quyết định là gì.</li>
+<li>So sánh định kỳ: đề xuất vs thực tế; chạy "shadow mode" (đề xuất nhưng không thực thi) để có đối chứng.</li>
+</ul>
+<h4 id="dan-chung_8">Dẫn chứng</h4>
+<table>
+<thead>
+<tr>
+<th>Vì sao có bước này</th>
+<th>Nội dung dẫn chứng</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>[F.mục 4]</strong> vòng phản hồi</td>
+<td>"<strong>Vòng phản hồi: ghi nhận kết quả để cải thiện mô hình</strong>" → S8 là dòng này, không thể thiếu</td>
+</tr>
+<tr>
+<td><strong>[F.mục 4]</strong> vòng khép kín</td>
+<td>"dự báo → đề xuất → <strong>thực thi → phản hồi</strong>" → S8 là mắt cuối của chuỗi, thiếu thì không còn là "khép kín"</td>
+</tr>
+<tr>
+<td><strong>[F.mục 7]</strong> kế hoạch 30–90 ngày</td>
+<td>"Vòng phản hồi: ghi nhận kết quả" và đánh giá lại theo giai đoạn</td>
+</tr>
+<tr>
+<td><strong>[N.5]</strong> khoảng trống: chưa có khung hỗ trợ quyết định <strong>tích hợp</strong></td>
+<td>Chỉ S8 mới chứng minh là "tích hợp", còn lại chỉ là "ghép ba khối rời"</td>
+</tr>
+<tr>
+<td><strong>[N.7]</strong> digital twin + tối ưu trên dữ liệu thật cho 15,2%</td>
+<td>Mốc so sánh: hệ thống của mình phải tự cải thiện tiệm cận mốc này qua các vòng</td>
+</tr>
+</tbody>
+</table>
+<h4 id="van-e-giai-phap_8">Vấn đề &amp; giải pháp</h4>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Vấn đề</th>
+<th>Triệu chứng</th>
+<th>Giải pháp</th>
+<th>Cách phát hiện</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>Bias phản hồi</strong> (chỉ học từ cái đã duyệt)</td>
+<td>Mô hình tự tin vào chính mình, không bao giờ biết đề xuất sai</td>
+<td>Log cả reject + lý do; shadow mode</td>
+<td>Báo cáo % reject có lý do</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Học từ dữ liệu do chính policy tạo</td>
+<td>Kết quả tốt giả tạo, không so sánh được policy khác</td>
+<td>Luôn giữ <code>fixed_shift</code> làm đối chứng cố định</td>
+<td>Eval có nhánh baseline</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Drift theo mùa</td>
+<td>Tháng 12 tốt, tháng 1 tệ</td>
+<td>Retrain theo lịch + cảnh báo drift (PSI/KL)</td>
+<td>Dashboard drift</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Overfit vào 1 seed</td>
+<td>Kết quả không tái lập</td>
+<td><code>--reps 10</code>, báo cáo mean ± std</td>
+<td>Script eval</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Cập nhật mô hình làm hỏng hệ thống đang chạy</td>
+<td>Sụp giữa demo</td>
+<td>Version hoá model, rollback 1 lệnh</td>
+<td><code>models/v*/</code></td>
+</tr>
+</tbody>
+</table>
+<h4 id="vi-du-thuc-te_8">Ví dụ thực tế</h4>
+<p>Sau 20 ngày, log cho thấy: 62% đề xuất được duyệt, 23% sửa (thường giảm số người từ 4 → 2), 15% từ chối với lý do "khu đó sắp hết việc".<br />
+Đọc <code>feedback</code>, phát hiện mô hình <strong>đánh giá quá cao</strong> mức tải của INBOUND vào cuối ca → thêm feature <code>minutes_to_shift_end</code> (đã có ở S4) và tăng trọng số. Đây là vòng học thật, và là minh chứng mạnh nhất cho mục 8 của form.</p>
+<hr />
+<h3 id="s9-anh-gia-xuyen-suot">S9 — Đánh giá (xuyên suốt)</h3>
+<h4 id="muc-tieu_9">Mục tiêu</h4>
+<p>Trả lời được "hệ thống tốt hơn cái gì, bao nhiêu, và đáng tin đến đâu".</p>
+<h4 id="vao-ra_9">Vào → Ra</h4>
+<p>Toàn bộ artifact → <code>results/summary.csv</code>, hình, bảng</p>
+<h4 id="cach-lam_9">Cách làm</h4>
+<p>Ma trận tối thiểu:</p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Network</th>
+<th>Policy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>normal_day</code>, <code>peak_1111</code></td>
+<td><code>5G_SA</code>, <code>WIFI6_LOADED</code>, <code>4G</code>, <code>OUTAGE</code></td>
+<td><code>fixed_shift</code>, <code>rule_based</code>, <code>proposed</code>, <code>oracle</code></td>
+</tr>
+</tbody>
+</table>
+<p>Cộng: sensitivity sweep 200 tổ hợp (±30% μ, ±20% λ) → chứng minh <strong>kết luận bền vững</strong> khi không có ground truth.</p>
+<h4 id="dan-chung_9">Dẫn chứng</h4>
+<table>
+<thead>
+<tr>
+<th>Vì sao có bước này</th>
+<th>Nội dung dẫn chứng</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>[F.mục 7]</strong> toàn bộ</td>
+<td>"Chỉ tiêu đánh giá (trên dữ liệu giả lập): … so sánh với <strong>chiến lược nền (phân ca cố định, điều phối theo luật)</strong>" → S9 chính là bảng policy</td>
+</tr>
+<tr>
+<td><strong>[F.mục 7]</strong> độ nhạy mạng</td>
+<td>"Mạng: độ nhạy của hệ thống với độ trễ và mất gói"</td>
+</tr>
+<tr>
+<td><strong>[F.mục 9]</strong> rủi ro còn lại</td>
+<td>"Kết quả trên dữ liệu giả lập chưa đại diện đầy đủ cho kho thật, <strong>cần kiểm chứng thí điểm</strong>" → S9 phải tự nêu giới hạn</td>
+</tr>
+<tr>
+<td><strong>[N.5]</strong> sai số 4,53–41,46%</td>
+<td>Đặt kỳ vọng đúng: báo cáo dải, không báo một số đẹp</td>
+</tr>
+<tr>
+<td><strong>[N.7]</strong> 15,2% trên dữ liệu thật</td>
+<td>Mốc ngoài để so</td>
+</tr>
+<tr>
+<td><strong>[N.9]</strong> 5G hơn Wi-Fi 6 75% độ tin cậy cho AGV</td>
+<td>Mốc cho hình loss↔SLA</td>
+</tr>
+</tbody>
+</table>
+<h4 id="van-e-giai-phap_9">Vấn đề &amp; giải pháp</h4>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Vấn đề</th>
+<th>Triệu chứng</th>
+<th>Giải pháp</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Chạy 1 seed</td>
+<td>Số may mắn</td>
+<td>10 seed, mean ± std</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Không có <code>oracle</code></td>
+<td>Không biết còn dư địa bao nhiêu</td>
+<td>Thêm oracle làm trần</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Kết luận phụ thuộc tham số</td>
+<td>Hội đồng hỏi "đổi μ đi thì sao?"</td>
+<td>Sensitivity 200 tổ hợp</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Báo cáo số đẹp, giấu số xấu</td>
+<td>Mất trung thực</td>
+<td>Bảng công khai cả trường hợp xấu nhất</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Hình khó hiểu</td>
+<td>Mất điểm trình bày</td>
+<td>Tối đa 3 hình, mỗi hình 1 thông điệp</td>
+</tr>
+</tbody>
+</table>
+<h4 id="vi-du-thuc-te_9">Ví dụ thực tế</h4>
+<p>Kết quả cuối (minh hoạ):</p>
+<table>
+<thead>
+<tr>
+<th>Policy</th>
+<th>Cycle time</th>
+<th>% đúng SLA</th>
+<th>Move/người/ca</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fixed_shift</code></td>
+<td>4h12</td>
+<td>88,3%</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>rule_based</code></td>
+<td>4h01</td>
+<td>90,1%</td>
+<td>2,8</td>
+</tr>
+<tr>
+<td><strong><code>proposed</code> (5G)</strong></td>
+<td><strong>3h47</strong></td>
+<td><strong>93,6%</strong></td>
+<td>2,4</td>
+</tr>
+<tr>
+<td><code>proposed</code> (Wi-Fi)</td>
+<td>4h05</td>
+<td>89,7%</td>
+<td>3,1</td>
+</tr>
+<tr>
+<td><code>oracle</code></td>
+<td>3h39</td>
+<td>95,2%</td>
+<td>2,2</td>
+</tr>
+</tbody>
+</table>
+<p>Ba thông điệp đọc ra được: (1) đề xuất hơn <code>fixed_shift</code> 10%; (2) gần trần <code>oracle</code>, tức thuật toán đã tốt; (3) <strong>cùng thuật toán, chỉ đổi mạng, mất 3,9 điểm % SLA</strong> ← đây là câu trả lời cho "tại sao cần 5G".</p>
+<hr />
+<h2 id="4-vi-du-xuyen-suot-mot-on-hang-i-qua-pipeline">4. Ví dụ xuyên suốt — một đơn hàng đi qua pipeline</h2>
+<p>Kịch bản: 11.11, mã đơn <code>ORD_88213</code>, 12 mặt hàng, khu <code>PACK_A</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Giờ</th>
+<th>Bước</th>
+<th>Việc xảy ra</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>08:57:10</td>
+<td>S1</td>
+<td>Đơn vào kho (Poisson λ = 3× ngày thường)</td>
+</tr>
+<tr>
+<td>09:02 — 09:13</td>
+<td>S1</td>
+<td>Picking 12 dòng tại 4 kệ; 3 lần đi bộ tổng 420 m</td>
+</tr>
+<tr>
+<td>09:14:03</td>
+<td>S1</td>
+<td>Quét xong, vào <code>PACK_A</code></td>
+</tr>
+<tr>
+<td>09:14:03</td>
+<td>S2</td>
+<td>5G: đến sau 22 ms. Wi-Fi: đến sau 610 ms (roaming)</td>
+</tr>
+<tr>
+<td>09:14</td>
+<td>S3</td>
+<td>Vào bucket 09:14 theo <code>ts_emit</code>; <code>PACK_A.data_age = 8 s</code> (5G) / 47 s (Wi-Fi)</td>
+</tr>
+<tr>
+<td>09:15</td>
+<td>S4</td>
+<td><code>arrivals_15m = 148</code>, <code>wip = 31</code>, <code>util = 0,91</code>, <code>stale_flag = 0</code></td>
+</tr>
+<tr>
+<td>09:15</td>
+<td>S5</td>
+<td><code>P(PACK_A nghẽn@15p) = 0,82</code>; queue dự kiến 41 (ngưỡng 36)</td>
+</tr>
+<tr>
+<td>09:20</td>
+<td>S6</td>
+<td>Đề xuất chuyển 4 người từ INBOUND; <code>explain_text</code> sinh ra</td>
+</tr>
+<tr>
+<td>09:21</td>
+<td>S7</td>
+<td>Trưởng ca Approve một chạm</td>
+</tr>
+<tr>
+<td>09:21:30</td>
+<td>S7</td>
+<td>EMP_004 nhận task trên PDA</td>
+</tr>
+<tr>
+<td>09:24:20</td>
+<td>S7</td>
+<td>EMP_004 bấm "Xong" tại PACK_A</td>
+</tr>
+<tr>
+<td>09:24 — 09:38</td>
+<td>S1</td>
+<td>PACK_A xử lý 39 đơn, không đơn nào trễ</td>
+</tr>
+<tr>
+<td>09:38</td>
+<td>S5→S8</td>
+<td>Đơn <code>ORD_88213</code> xuất cổng lúc 09:38 (SLA 4h — đạt, còn 3h19 dư)</td>
+</tr>
+<tr>
+<td>09:40</td>
+<td>S8</td>
+<td>Ghi <code>actual_outcome = on_time</code>; cập nhật mẫu huấn luyện</td>
+</tr>
+<tr>
+<td>09:45</td>
+<td>S9</td>
+<td>Vào bảng thống kê của ngày</td>
+</tr>
+</tbody>
+</table>
+<p>Nếu <strong>không có 5G</strong>: <code>data_age = 47 s</code> → S5 nhận <code>stale_flag = 1</code> → P giảm còn 0,55 → <strong>không đủ ngưỡng ra đề xuất</strong> → không ai được điều sang → PACK_A nghẽn thật lúc 09:34 → <code>ORD_88213</code> xuất cổng lúc 13:52 → trễ SLA 4 phút.</p>
+<p><strong>Toàn bộ câu chuyện này là nội dung của video 3 phút.</strong> Và nó là một chuỗi nhân quả có số, không phải lời kể.</p>
+<hr />
+<h2 id="5-bang-iem-gay-va-cach-giam-sat">5. Bảng "điểm gãy" và cách giám sát</h2>
+<table>
+<thead>
+<tr>
+<th>Bước</th>
+<th>Điểm gãy nguy hiểm nhất</th>
+<th>Chỉ số giám sát</th>
+<th>Ngưỡng báo động</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S0</td>
+<td>Tham số mâu thuẫn</td>
+<td><code>utilization_ngày_thường</code></td>
+<td>ngoài [0,65; 0,90]</td>
+</tr>
+<tr>
+<td>S1</td>
+<td>Buffer vô hạn</td>
+<td><code>congestion_events/ngày</code></td>
+<td>= 0</td>
+</tr>
+<tr>
+<td>S2</td>
+<td>Loss iid</td>
+<td><code>avg_burst_length</code> (5G vs WiFi)</td>
+<td>tỷ lệ &lt; 5×</td>
+</tr>
+<tr>
+<td>S3</td>
+<td>Bucket theo <code>ts_arrive</code></td>
+<td><code>late_event_rate</code></td>
+<td>&gt; 5%</td>
+</tr>
+<tr>
+<td>S4</td>
+<td>Rò rỉ tương lai</td>
+<td>F1 bất thường</td>
+<td>&gt; 0,98</td>
+</tr>
+<tr>
+<td>S5</td>
+<td>Không có baseline</td>
+<td>số dòng bảng metric</td>
+<td>&lt; 3</td>
+</tr>
+<tr>
+<td>S6</td>
+<td>Chattering</td>
+<td><code>moves_per_person_shift</code></td>
+<td>&gt; 3</td>
+</tr>
+<tr>
+<td>S7</td>
+<td>Reject quá cao</td>
+<td><code>approval_rate</code></td>
+<td>&lt; 60%</td>
+</tr>
+<tr>
+<td>S8</td>
+<td>Bias phản hồi</td>
+<td>% log có lý do</td>
+<td>&lt; 80%</td>
+</tr>
+<tr>
+<td>S9</td>
+<td>1 seed</td>
+<td>số seed</td>
+<td>&lt; 10</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="6-truy-vet-nguoc-moi-muc-cua-form-uoc-sinh-boi-buoc-nao">6. Truy vết ngược — mỗi mục của form được sinh bởi bước nào</h2>
+<p>Dùng bảng này để kiểm tra: <strong>nếu mục nào của form không có bước nào sinh ra, hồ sơ sẽ bị trống.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Mục form</th>
+<th>Yêu cầu</th>
+<th>Bước sinh ra nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Thông tin chung</td>
+<td>Loại dữ liệu</td>
+<td><strong>S0</strong> (nhãn <code>confidence</code>), <strong>S1</strong> (mô phỏng)</td>
+</tr>
+<tr>
+<td>2. Vấn đề &amp; người dùng</td>
+<td>Bối cảnh, bằng chứng</td>
+<td><strong>S1</strong> (kịch bản cao điểm), <strong>S3</strong> (<code>data_age</code>)</td>
+</tr>
+<tr>
+<td>3. Hiện trạng &amp; khoảng trống</td>
+<td>Hạn chế, điểm mới</td>
+<td><strong>S3, S4, S6, S8</strong> (mỗi bước sửa một hạn chế đã nêu)</td>
+</tr>
+<tr>
+<td>4. Giải pháp &amp; kiến trúc</td>
+<td>Sơ đồ 4 lớp, chức năng</td>
+<td><strong>S1→S8</strong> (toàn bộ pipeline chính là sơ đồ)</td>
+</tr>
+<tr>
+<td>5. Vai trò 5G</td>
+<td>Chỉ tiêu, so sánh, dự phòng</td>
+<td><strong>S2</strong> ⭐ (không có S2 là mục này rỗng)</td>
+</tr>
+<tr>
+<td>6. Tác động &amp; khả thi</td>
+<td>Lợi ích, rủi ro, thí điểm</td>
+<td><strong>S6, S7, S9</strong> (số liệu + cơ chế rủi ro)</td>
+</tr>
+<tr>
+<td>7. Kế hoạch kiểm chứng</td>
+<td>Chỉ tiêu, phương pháp</td>
+<td><strong>S5, S9</strong> (metric + ma trận thí nghiệm)</td>
+</tr>
+<tr>
+<td>8. Minh chứng</td>
+<td>Sơ đồ, mã, video</td>
+<td><strong>S1→S9</strong> chạy được + video kịch bản mục 4</td>
+</tr>
+<tr>
+<td>9. Tuyên bố trách nhiệm</td>
+<td>Nguồn, AI, riêng tư</td>
+<td><strong>S0</strong> (nguồn), <strong>S7</strong> (vị trí nhân viên, ẩn danh)</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="7-checklist-truoc-khi-bat-au-code">7. Checklist trước khi bắt đầu code</h2>
+<ul>
+<li>[ ] Chốt 5 quyết định: 5 zone, 40 người, ngưỡng nghẽn theo zone, chu kỳ 5 phút, H chính = 15</li>
+<li>[ ] Tạo <code>calibration.yaml</code> rỗng với đủ trường <code>value/range/source/confidence</code></li>
+<li>[ ] Viết <code>tests/test_calibration.py</code> (sanity utilization) <strong>trước</strong> khi viết simulator</li>
+<li>[ ] Viết <code>tests/test_congestion_emerges.py</code> <strong>trước</strong> khi viết emulator</li>
+<li>[ ] Viết <code>tests/test_no_leakage.py</code> <strong>trước</strong> khi train mô hình</li>
+<li>[ ] Thống nhất schema ở mục 2 của tài liệu này, ký "hợp đồng" giữa các thành viên</li>
+<li>[ ] Mỗi bước có 1 người chịu trách nhiệm chính, 1 người review chéo</li>
+</ul>
+<blockquote>
+<p>Ba test ở trên là <strong>điều kiện sống còn</strong>. Viết test trước, viết code sau — vì cả ba lỗi mà chúng chặn đều không thể phát hiện bằng mắt.</p>
+</blockquote>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,149 @@
+# Smart WMS 5G — profile mạng (phase S2)
+# 5G SA là cấu hình tham chiếu/VẬN HÀNH; 5G_NSA, Wi-Fi 6, 4G, OUTAGE là nhánh đối chứng.
+# Độ trễ tính bằng mili giây; mất gói theo gói/sự kiện.
+#
+# Khối `uplink` là giả định thiết kế cho mô phỏng băng thông theo từng giây:
+#   capacity_mbps        — năng lực chiều lên trung bình của cả kho (Mbps)
+#   urllc_reserved_mbps  — phần băng thông dành riêng cho AGV control + telemetry (chỉ có ở 5G SA)
+#   capacity_bad_mbps    — năng lực khi kênh rơi vào trạng thái xấu (Wi-Fi 6, Gilbert–Elliott)
+# Mọi số là GIẢ ĐỊNH mô phỏng có ghi rõ nguồn, không phải số đo thực địa.
+
+profiles:
+  5G_SA:
+    label: "5G SA + MEC nội hạt"
+    note: "Chỉ tiêu hướng tới theo ITU-R M.2410; không phải số đo thực địa."
+    delay:
+      model: lognormal
+      median_ms: 4
+      p95_ms: 22
+    loss:
+      model: bernoulli
+      p: 0.00001
+    radio:
+      slicing: true
+      urllc: true
+      mobility: true
+    uplink:
+      capacity_mbps:
+        value: 400
+        range: [200, 500]
+        source: "Giả định thiết kế private 5G SA (n78, TDD ưu tiên UL) + UPF/MEC; cần khảo sát thực địa"
+        confidence: giả định
+      urllc_reserved_mbps:
+        value: 30
+        range: [10, 50]
+        source: "Giả định lát cắt URLLC dành riêng cho AGV control + telemetry + PDA"
+        confidence: giả định
+
+  5G_NSA:
+    label: "5G NSA (neo EPC 4G, không slicing)"
+    note: "Đối chứng non-SA: có eMBB nhưng thiếu network slicing/URLLC native; uplink thấp hơn và dùng chung."
+    delay:
+      model: lognormal
+      median_ms: 18
+      p95_ms: 45
+    loss:
+      model: bernoulli
+      p: 0.0005
+    radio:
+      slicing: false
+      urllc: false
+      mobility: true
+    uplink:
+      capacity_mbps:
+        value: 120
+        range: [60, 200]
+        source: "Giả định 5G NSA neo EPC 4G: eMBB dùng chung, UL thấp hơn SA; không có lát cắt riêng"
+        confidence: giả định
+      urllc_reserved_mbps:
+        value: 0
+        range: [0, 0]
+        source: "5G NSA không có network slicing/URLLC native theo kiến trúc 5GC"
+        confidence: giả định
+
+  WIFI6:
+    label: "Wi-Fi 6 (cao điểm)"
+    note: "Mất gói theo cụm (Gilbert–Elliott) và năng lực tụt khi kênh xấu — khác biệt cốt lõi so với 5G."
+    delay:
+      model: lognormal
+      median_ms: 9
+      p95_ms: 35
+      burst_extra_ms: 450
+    loss:
+      model: gilbert_elliott
+      p_good_to_bad: 0.0012      # mỗi giây
+      p_bad_to_good: 0.0120      # mỗi giây (~83 s mỗi cụm xấu)
+      loss_good: 0.001
+      loss_bad: 0.950
+    radio:
+      slicing: false
+      urllc: false
+      mobility: true
+    uplink:
+      capacity_mbps:
+        value: 150
+        range: [60, 300]
+        source: "Giả định AP Wi-Fi 6 chia sẻ cho cả kho khi kênh tốt"
+        confidence: giả định
+      capacity_bad_mbps:
+        value: 8
+        range: [2, 20]
+        source: "Giả định năng lực còn lại khi kênh xấu (nhiễu/tranh chấp/roaming)"
+        confidence: giả định
+      urllc_reserved_mbps:
+        value: 0
+        range: [0, 0]
+        source: "Wi-Fi không có lát cắt QoS cứng"
+        confidence: giả định
+
+  4G:
+    label: "4G LTE"
+    note: "Chỉ để so sánh tương đối; không dùng làm cấu hình vận hành. UL thực tế không đủ cho 25 camera."
+    delay:
+      model: lognormal
+      median_ms: 35
+      p95_ms: 80
+    loss:
+      model: bernoulli
+      p: 0.002
+    radio:
+      slicing: false
+      urllc: false
+      mobility: true
+    uplink:
+      capacity_mbps:
+        value: 20
+        range: [10, 25]
+        source: "Giả định thực tế UL 4G LTE vùng phủ tải trung bình 10–25 Mbps (lý thuyết cao hơn)"
+        confidence: giả định
+      urllc_reserved_mbps:
+        value: 0
+        range: [0, 0]
+        source: "4G không có network slicing/URLLC"
+        confidence: giả định
+
+  OUTAGE:
+    label: "Mất kết nối 10 phút (5G SA mất mạng)"
+    note: "Kịch bản sự cố: mọi gói và mọi luồng trong cửa sổ đều mất; ngoài cửa sổ giống 5G SA."
+    delay:
+      model: lognormal
+      median_ms: 4
+      p95_ms: 22
+    loss:
+      model: block
+      window_min: [300, 310]     # 13:00–13:10
+    radio:
+      slicing: true
+      urllc: true
+      mobility: true
+    uplink:
+      capacity_mbps:
+        value: 400
+        range: [200, 500]
+        source: "Ngoài cửa sổ sự cố giống 5G SA"
+        confidence: giả định
+      urllc_reserved_mbps:
+        value: 30
+        range: [10, 50]
+        source: "Ngoài cửa sổ sự cố giống 5G SA"
+        confidence: giả định

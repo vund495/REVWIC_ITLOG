@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+
+# Artifact sinh ra khi chạy mô phỏng
+outputs/
+
+# Dữ liệu huấn luyện sinh lại được bằng `python -m wms_sim.train`
+data/

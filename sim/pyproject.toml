@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wms-sim"
+version = "0.1.0"
+description = "Khung mô phỏng Smart WMS 5G — pipeline S0–S9"
+requires-python = ">=3.12"
+dependencies = [
+  "pandas>=2.0",
+  "numpy>=1.26",
+  "PyYAML>=6.0",
+  "pyarrow>=14",
+  "simpy>=4.1",
+  "ortools>=9.8",
+]
+
+[project.optional-dependencies]
+full = [
+  "scikit-learn>=1.4",
+  "lightgbm>=4.0",
+  "matplotlib>=3.8",
+]
+dev = [
+  "pytest>=8",
+  "ruff>=0.5",
+]
+
+[project.scripts]
+wms-sim = "wms_sim.run:main"
+
+[tool.setuptools.packages.find]
+include = ["wms_sim*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"

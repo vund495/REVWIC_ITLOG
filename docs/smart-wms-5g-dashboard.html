@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart WMS 5G — Báo cáo tổng quan, Mô phỏng & Chạy Live</title>
+<style>
+:root{
+  --bg:#0f1115; --panel:#161a21; --panel2:#1c212b; --line:#2a3140;
+  --fg:#e6e9ef; --muted:#9aa4b2; --accent:#4da3ff; --ok:#5ee0b0;
+  --warn:#ffb454; --danger:#ff6b6b;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--fg);font-family:"Segoe UI",system-ui,-apple-system,sans-serif;font-size:14px;line-height:1.6}
+header{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  padding:16px 24px;border-bottom:1px solid var(--line);background:var(--panel);
+}
+header h1{font-size:18px;margin:0;font-weight:700;color:#fff}
+header .sub{color:var(--muted);font-size:13px}
+
+.nav-tabs{
+  display:flex;gap:4px;padding:12px 24px 0;background:var(--panel);border-bottom:1px solid var(--line);
+  overflow-x:auto;
+}
+.tab-btn{
+  background:var(--panel2);border:1px solid var(--line);border-bottom:none;
+  color:var(--muted);padding:10px 18px;font-size:13px;font-weight:600;border-top-left-radius:8px;border-top-right-radius:8px;
+  cursor:pointer;transition:.15s;white-space:nowrap;
+}
+.tab-btn:hover{color:var(--fg);background:#222836}
+.tab-btn.active{background:var(--bg);color:var(--accent);border-color:var(--line);border-bottom-color:var(--bg)}
+
+.tab-content{display:none;padding:24px;max-width:1280px;margin:0 auto}
+.tab-content.active{display:block}
+
+h2{font-size:20px;color:#fff;margin-top:0;border-bottom:1px solid var(--line);padding-bottom:8px}
+h3{font-size:16px;color:var(--accent);margin-top:24px}
+p,li{color:var(--fg)}
+table{width:100%;border-collapse:collapse;margin:16px 0;background:var(--panel);border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+th,td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--line);font-size:13.5px}
+th{background:var(--panel2);color:#fff;font-weight:600}
+tr:last-child td{border-bottom:none}
+
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid;white-space:nowrap}
+.b-ok{color:#5ee0b0;background:rgba(94,224,176,.12);border-color:#2b6b52}
+.b-watch{color:#7cc4ff;background:rgba(77,163,255,.12);border-color:#2f5f96}
+.b-warn{color:#ffb454;background:rgba(255,180,84,.12);border-color:#8a5a1f}
+.b-danger{color:#ff8085;background:rgba(255,107,107,.12);border-color:#8a2f33}
+.formula{text-align:center;font-size:15.5px;color:var(--accent);font-family:Consolas,monospace;margin:12px 0;line-height:1.9}
+.note{background:rgba(255,180,84,.07);border-left:3px solid var(--warn);padding:10px 14px;border-radius:0 8px 8px 0;color:#e8d9c2;font-size:13px;margin:12px 0}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:900px){.grid-2{grid-template-columns:1fr}}
+
+/* Live sim styles */
+.app{display:grid;grid-template-columns:1fr 350px;gap:16px;align-items:start}
+.stage-area{min-width:0}
+canvas{display:block;width:100%;border-radius:14px;background:#0b0e13;border:1px solid var(--line)}
+.hud{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.hud-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.hud-card .k{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.hud-card .v{font-size:19px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums}
+.hud-card .v.ok{color:var(--ok)} .hud-card .v.warn{color:var(--warn)} .hud-card .v.danger{color:var(--danger)}
+aside{border-left:1px solid var(--line);background:var(--panel);padding:16px;border-radius:12px}
+aside h3{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;font-weight:700}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+button{font:inherit;font-size:13px;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 11px;cursor:pointer;transition:.15s}
+button:hover{border-color:#3b4557;background:#222836}
+button.active{background:rgba(77,163,255,.16);border-color:var(--accent);color:#cfe4ff}
+button.primary{background:rgba(94,224,176,.14);border-color:#2b6b52;color:#bff3e1}
+.legend{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--muted)}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+.hint{background:linear-gradient(180deg,rgba(77,163,255,.10),rgba(77,163,255,.04));border:1px solid rgba(77,163,255,.32);border-radius:10px;padding:11px 13px;margin-bottom:20px;font-size:12.5px;color:#cfe0f5;line-height:1.55}
+.hint strong{display:block;color:#fff;font-size:12px;text-transform:uppercase;margin-bottom:6px}
+.hint ol{margin:0;padding-left:18px}
+#log{display:flex;flex-direction:column;font-family:monospace;font-size:11.5px;max-height:220px;overflow-y:auto}
+#log .e{display:grid;grid-template-columns:52px 1fr;gap:8px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+#log .t{color:var(--muted)}
+#log .predict{color:var(--warn)} #log .action{color:var(--accent)} #log .ok{color:var(--ok)} #log .bad{color:var(--danger)}
+kbd{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:11.5px}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Smart WMS 5G — Báo cáo tổng quan & Mô hình vận hành</h1>
+    <span class="sub">Hệ thống dự báo điểm nghẽn và điều phối nhân lực trong kho TMĐT ứng dụng 5G (WIC-2026)</span>
+  </div>
+  <a href="pipeline-smart-wms-5g.html" style="color:var(--accent);text-decoration:none;font-size:13px">Xem Tài liệu Markdown →</a>
+</header>
+
+<div class="nav-tabs">
+  <button class="tab-btn active" onclick="switchTab(0)">1. Mô tả đề tài & 5 Giai đoạn kho</button>
+  <button class="tab-btn" onclick="switchTab(1)">2. Công nghệ & Mô hình toán học (ML)</button>
+  <button class="tab-btn" onclick="switchTab(2)">3. Pipeline hệ thống (10 bước S0–S9)</button>
+  <button class="tab-btn" onclick="switchTab(3)">4. Sơ đồ chạy Live (5G vs Wi-Fi 6)</button>
+  <button class="tab-btn" onclick="switchTab(4)">5. Dashboard & Ngưỡng cảnh báo</button>
+</div>
+
+<!-- ================= TAB 1: MÔ TẢ ĐỀ TÀI & 5 GIAI ĐOẠN ================= -->
+<div class="tab-content active" id="tab-0">
+  <h2>Tổng quan đề tài</h2>
+  <div class="card">
+    <p><strong>Mục tiêu:</strong> Xây dựng hệ thống dự báo điểm nghẽn và điều phối nhân lực thông minh trong kho thương mại điện tử ứng dụng mạng 5G SA/URLLC. Biến dữ liệu kho rời rạc thành cảnh báo trước 15 phút kèm danh sách việc cho từng nhân viên, ngăn chặn triệt để tình trạng "chạy lửa" trong các đợt cao điểm flash sale (11.11, Tết).</p>
+  </div>
+
+  <h2>Chi tiết 5 giai đoạn vận hành kho</h2>
+  
+  <h3>1. Nhận hàng (Receiving)</h3>
+  <table>
+    <tr><th>Nội dung</th><th>Chi tiết</th></tr>
+    <tr><td><b>Mục tiêu</b></td><td>Tiếp nhận hàng từ nhà cung cấp, kiểm đếm số lượng, kiểm tra chất lượng và xác nhận lên WMS.</td></tr>
+    <tr><td><b>Điểm nghẽn tiềm ẩn</b></td><td>Xe tải đến dồn dập gây ùn tắc cửa kho; thiếu nhân lực dỡ hàng; quét mã chậm do lỗi thiết bị hoặc mạng.</td></tr>
+    <tr><td><b>Cách Smart WMS 5G xử lý</b></td><td>Dự báo lượng xe đến dựa trên lịch trình, so sánh khối lượng việc với nhân sự, cảnh báo ùn tắc sớm và đề xuất điều động nhân sự hỗ trợ cửa nhận hàng.</td></tr>
+  </table>
+
+  <h3>2. Cất hàng (Putaway)</h3>
+  <table>
+    <tr><th>Nội dung</th><th>Chi tiết</th></tr>
+    <tr><td><b>Mục tiêu</b></td><td>Đưa hàng từ khu nhận vào đúng vị trí lưu trữ tối ưu trong kho, tối ưu không gian và khoảng cách di chuyển.</td></tr>
+    <tr><td><b>Điểm nghẽn tiềm ẩn</b></td><td>Không tìm được vị trí trống, di chuyển quá xa do sắp xếp kém, thiếu xe nâng/xe đẩy.</td></tr>
+    <tr><td><b>Cách Smart WMS 5G xử lý</b></td><td>Thu thập kích thước, phân tích tần suất xuất kho của SKU (ABC analysis) để đề xuất vị trí cất hàng tối ưu gần khu lấy hàng cho sản phẩm bán chạy.</td></tr>
+  </table>
+
+  <h3>3. Lấy hàng (Picking)</h3>
+  <table>
+    <tr><th>Nội dung</th><th>Chi tiết</th></tr>
+    <tr><td><b>Mục tiêu</b></td><td>Lấy đúng sản phẩm, đúng số lượng theo đơn đặt hàng và chuyển đến khu đóng gói. Đây là công đoạn dễ phát sinh điểm nghẽn nhất trong đợt cao điểm.</td></tr>
+    <tr><td><b>Điểm nghẽn tiềm ẩn</b></td><td>Flash sale làm tăng đột biến đơn hàng, nhân viên tập trung đông tại một khu gây tắc nghẽn lối đi, sai lệch tồn kho.</td></tr>
+    <tr><td><b>Cách Smart WMS 5G xử lý</b></td><td>AI dự báo hàng đợi tương lai tại từng khu, phát hiện ùn tắc do mật độ nhân viên di chuyển, tự động đề xuất chuyển người từ khu ít việc sang khu sắp nghẽn.</td></tr>
+  </table>
+
+  <h3>4. Đóng hàng (Packing)</h3>
+  <table>
+    <tr><th>Nội dung</th><th>Chi tiết</th></tr>
+    <tr><td><b>Mục tiêu</b></td><td>Kiểm tra sản phẩm, đóng gói phù hợp, dán nhãn vận đơn và chuẩn bị xuất kho.</td></tr>
+    <tr><td><b>Điểm nghẽn tiềm ẩn</b></td><td>Picking nhanh hơn Packing làm hàng ùn ứ tại bàn đóng gói; thiếu vật tư (thùng carton, tem nhãn, băng keo).</td></tr>
+    <tr><td><b>Cách Smart WMS 5G xử lý</b></td><td>So sánh năng lực xử lý giữa Picking và Packing, dự báo backlog, kiểm tra lượng vật tư tồn kho để cảnh báo và điều động nhân sự kịp thời.</td></tr>
+  </table>
+
+  <h3>5. Xuất hàng (Shipping / Dispatch)</h3>
+  <table>
+    <tr><th>Nội dung</th><th>Chi tiết</th></tr>
+    <tr><td><b>Mục tiêu</b></td><td>Phân loại theo đơn vị vận chuyển, tuyến giao hàng và bàn giao đúng giờ (cut-off time).</td></tr>
+    <tr><td><b>Điểm nghẽn tiềm ẩn</b></td><td>Nhiều hãng vận chuyển cùng đến lấy hàng gây quá tải cửa xuất; phân loại sai tuyến; thiếu nhân viên bốc xếp.</td></tr>
+    <tr><td><b>Cách Smart WMS 5G xử lý</b></td><td>Thu thập lịch xe, tính toán kiện hàng theo khung giờ, cảnh báo nguy cơ trễ cut-off và bố trí khu vực tập kết riêng.</td></tr>
+  </table>
+</div>
+
+<!-- ================= TAB 2: CÔNG NGHỆ & MÔ HÌNH TOÁN HỌC ================= -->
+<div class="tab-content" id="tab-1">
+  <h2>Công nghệ & Cơ sở toán học xây dựng mô phỏng</h2>
+  
+  <div class="card">
+    <h3>1. Mô hình toán học dự báo điểm nghẽn (Operations Management)</h3>
+    <p>Dựa trên giáo trình chuẩn <em>Operations Management</em> (Jay Heizer & Barry Render), tỷ lệ tải của mỗi công đoạn $R_i$ được tính bằng:</p>
+    <p style="text-align:center;font-size:16px;color:var(--accent);font-family:monospace">
+      $$R_i(t) = \frac{W_i(t)}{C_i(t)}$$
+    </p>
+    <ul>
+      <li>$W_i(t) = Q_i(t) + \lambda_i(t)\,H$: khối lượng việc phải làm trong H phút — tồn hiện tại $Q_i$ (đơn) cộng tốc độ đến $\lambda_i$ (đơn/phút) nhân $H$ (phút).</li>
+      <li>$C_i(t) = n_i(t)\times p_i \times H/60$: năng lực phục vụ trong H phút, với $n_i$ người và $p_i$ năng suất/người/giờ; code quy về phút bằng $p_i/60$.</li>
+      <li>Nếu $R_i(t + H) > 1.0$ (với $H$ là chân trời dự báo, ví dụ 15 phút), hệ thống kích hoạt cảnh báo nguy cơ ùn tắc.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>2. Công thức ước tính nhân lực cần thiết (Human Resources Planning)</h3>
+    <p>Dựa trên phương pháp tính hao phí lao động và năng suất lao động (Quản trị Nhân lực - PGS.TS Trần Kim Dung):</p>
+    <p style="text-align:center;font-size:16px;color:var(--accent);font-family:monospace">
+      $$\text{Số lượng lao động cần thiết} = \left\lceil \frac{W_i}{p_i \cdot T} \right\rceil,\quad W_i=Q_i+\lambda_i H,\quad T=\frac{H}{60}\text{ (giờ)}$$
+    </p>
+    <p style="font-size:13px;color:var(--muted)">Ví dụ picking: $Q_i=10$ đơn, $\lambda_i=11{,}87$ đơn/phút, $H=15$ phút, $p_i=44$ đơn/người/giờ → $W_i=188$ đơn, $N=\lceil 188/(44\times 15/60)\rceil=18$ người. Code dùng trực tiếp $p_i/60$ (đơn/người/phút) và $H$ (phút) nên cùng kết quả.</p>
+  </div>
+
+  <div class="card">
+    <h3>3. Vai trò của Machine Learning trong hệ thống</h3>
+    <ul>
+      <li><strong>Mô hình dự báo lai (Hybrid Predictor):</strong> Kết hợp mô hình chất lỏng (fluid queueing model) để tính toán xác suất cơ bản kết hợp với <strong>LightGBM</strong> để học phần dư (residuals) từ lịch sử mô phỏng.</li>
+      <li><strong>Thuật toán tối ưu phân bổ (CP-SAT):</strong> Giải bài toán lập lịch ràng buộc để tìm phương án chuyển nhân sự tối ưu giữa các khu, tối thiểu hóa quãng đường di chuyển và không vượt quá giới hạn đổi chỗ trong ca.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ================= TAB 3: PIPELINE HỆ THỐNG (10 BƯỚC S0-S9) ================= -->
+<div class="tab-content" id="tab-2">
+  <h2>Pipeline kỹ thuật 10 bước (S0 – S9)</h2>
+  <p>Hệ thống được chia thành 3 tầng rõ rệt: Tầng giả lập offline, Tầng vận hành near-realtime và Tầng đánh giá.</p>
+  
+  <table>
+    <tr><th>Bước</th><th>Tên bước</th><th>Mô tả chi tiết</th><th>Artifact đầu ra</th></tr>
+    <tr><td><b>S0</b></td><td>Cấu hình & Hiệu chỉnh</td><td>Khai báo tham số kho (số khu, kệ, nhân sự, ma trận khoảng cách).</td><td>`warehouse.yaml`</td></tr>
+    <tr><td><b>S1</b></td><td>Sinh sự kiện kho</td><td>Dùng SimPy giả lập dòng đơn hàng có đỉnh mùa vụ (11.11, Tết) với seed cố định.</td><td>`events.parquet`</td></tr>
+    <tr><td><b>S2</b></td><td>Mô phỏng mạng</td><td>Áp dụng 4 profile mạng (5G SA, Wi-Fi 6, 4G, Outage) với độ trễ và mất gói theo cụm (Gilbert-Elliott).</td><td>`events_net.parquet`</td></tr>
+    <tr><td><b>S3</b></td><td>Thu nhận & Trạng thái</td><td>Gom nhóm sự kiện theo phút, khử trùng lặp, thêm cờ tuổi dữ liệu (data age).</td><td>`zone_state.parquet`</td></tr>
+    <tr><td><b>S4</b></td><td>Trích xuất đặc trưng</td><td>Tạo features cho mô hình dự báo mà không rò rỉ tương lai.</td><td>`features.parquet`</td></tr>
+    <tr><td><b>S5</b></td><td>Dự báo nghẽn ($t+H$)</td><td>Chạy mô hình LightGBM dự báo xác suất nghẽn và khoảng tin cậy.</td><td>`forecast.json`</td></tr>
+    <tr><td><b>S6</b></td><td>Tối ưu điều phối</td><td>Giải bài toán CP-SAT đề xuất phương án chuyển nhân sự kèm lời giải thích.</td><td>`recommendation.json`</td></tr>
+    <tr><td><b>S7</b></td><td>Duyệt & Gửi PDA</td><td>Trưởng ca duyệt 1 chạm trên giao diện, phát nhiệm vụ xuống thiết bị PDA của nhân viên.</td><td>`action_log.parquet`</td></tr>
+    <tr><td><b>S8</b></td><td>Phản hồi & Học lại</td><td>Ghi nhận kết quả thực thi thực tế, cập nhật vòng lặp học tập cho AI.</td><td>`feedback.parquet`</td></tr>
+    <tr><td><b>S9</b></td><td>Đánh giá toàn hệ thống</td><td>Chạy ma trận thực nghiệm 320 lần ($4 \times 4 \times 10$) so sánh hiệu năng 5G và Wi-Fi 6.</td><td>`metrics_summary.json`</td></tr>
+  </table>
+</div>
+
+<!-- ================= TAB 4: SƠ ĐỒ CHẠY LIVE ================= -->
+<div class="tab-content" id="tab-3">
+  <h2>Sơ đồ mô phỏng vận hành trực tiếp (Live Simulation)</h2>
+  <p>So sánh trực quan hiệu quả của hệ thống khi chạy trên nền tảng <strong>5G SA</strong> so với <strong>Wi-Fi 6</strong> trong kịch bản cao điểm 11.11.</p>
+
+  <div class="app">
+    <div class="stage-area">
+      <div class="hud">
+        <div class="hud-card"><div class="k">Giờ mô phỏng</div><div class="v" id="clock">09:00</div></div>
+        <div class="hud-card"><div class="k">Đơn vào / giờ</div><div class="v" id="arrival">—</div></div>
+        <div class="hud-card"><div class="k">Tồn đọng hệ thống</div><div class="v" id="backlog">—</div></div>
+        <div class="hud-card"><div class="k">Cảnh báo sớm</div><div class="v" id="lead">—</div></div>
+      </div>
+      <canvas id="cv"></canvas>
+      <div style="margin-top:8px;color:var(--muted);font-size:12px">
+        Phím tắt: <kbd>Space</kbd> Chạy/Dừng · <kbd>R</kbd> Đặt lại.
+      </div>
+    </div>
+
+    <aside>
+      <div class="hint">
+        <strong>Hướng dẫn xem (20 giây)</strong>
+        <ol>
+          <li>Bấm nút <b>11.11</b> rồi chọn tốc độ <b>4×</b></li>
+          <li>Quan sát chip vàng <b>SẮP NGHẼN</b> xuất hiện ở khu <b>LẤY HÀNG</b> (A) trên 5G</li>
+          <li>Bấm chuyển sang <b>Wi-Fi 6</b> rồi <b>Đặt lại</b> — cảnh báo bị bỏ lỡ, ô đơn đỏ tràn kho</li>
+        </ol>
+      </div>
+
+      <h3>Điều khiển</h3>
+      <div class="row">
+        <button id="play" class="primary">⏸ Dừng</button>
+        <button id="reset">↺ Đặt lại</button>
+      </div>
+      <div class="row">
+        <button class="spd active" data-spd="1">1×</button>
+        <button class="spd" data-spd="2">2×</button>
+        <button class="spd" data-spd="4">4×</button>
+      </div>
+
+      <h3>Kịch bản</h3>
+      <div class="row">
+        <button class="scn active" data-scn="normal">Ngày thường</button>
+        <button class="scn" data-scn="peak">11.11</button>
+      </div>
+
+      <h3>Mạng</h3>
+      <div class="row">
+        <button class="net active" data-net="5g">5G SA</button>
+        <button class="net" data-net="wifi">Wi-Fi 6</button>
+      </div>
+      <div class="hud-card" style="margin-bottom:10px">
+        <div class="k">Tuổi dữ liệu nhận</div>
+        <div class="v" id="age" style="font-size:15px">0.25 giây</div>
+      </div>
+
+      <h3>Chú giải</h3>
+      <div class="legend">
+        <div><i style="background:#2f6fd0"></i>Đơn luồng chính</div>
+        <div><i style="background:#0e8f6e"></i>Đơn cross-dock</div>
+        <div><i style="background:#f0a63a"></i>Đơn chờ tại khu A</div>
+        <div><i style="background:#ffb454"></i>Cảnh báo trước nghẽn</div>
+        <div><i style="background:#e5484d"></i>Đang nghẽn (>30 đơn)</div>
+      </div>
+
+      <h3>Nhật ký quyết định</h3>
+      <div id="log"><div class="e"><span class="t">09:00</span><span>Bấm chạy để bắt đầu…</span></div></div>
+    </aside>
+  </div>
+</div>
+
+<!-- ================= TAB 5: DASHBOARD & NGƯỠNG CẢNH BÁO ================= -->
+<div class="tab-content" id="tab-4">
+  <h2>Dashboard vận hành &amp; ngưỡng cảnh báo</h2>
+  <p>Bảng phân loại cảnh báo và chính sách cảnh báo trước được dùng <strong>chung cho cả 5 giai đoạn</strong>, chỉ khác công thức tính $W_i$ và $C_i$ của từng giai đoạn. Các ngưỡng dưới đây là <em>ngưỡng khởi tạo để chạy thử</em>, sẽ hiệu chỉnh theo dữ liệu thực của kho.</p>
+
+  <h3>1. Bảng phân loại cảnh báo đề xuất</h3>
+  <table>
+    <tr><th>Tỷ lệ tải $R_i$</th><th>Trạng thái</th><th>Hành động</th><th>Thời điểm cảnh báo</th></tr>
+    <tr>
+      <td>Dưới 70%</td>
+      <td><span class="badge b-ok">An toàn</span></td>
+      <td>Duy trì nhân lực; có thể rút người sang khu khác</td>
+      <td>Không cảnh báo</td>
+    </tr>
+    <tr>
+      <td>70–85%</td>
+      <td><span class="badge b-watch">Theo dõi</span></td>
+      <td>Theo dõi xu hướng, chuẩn bị phương án điều chuyển</td>
+      <td>Chỉ hiện trên dashboard, không báo động</td>
+    </tr>
+    <tr>
+      <td>85–100%</td>
+      <td><span class="badge b-warn">Cảnh báo</span></td>
+      <td>Chuẩn bị điều chuyển người, xếp lại thứ tự việc</td>
+      <td>Trước ~15 phút so với lúc dự báo chạm 100%</td>
+    </tr>
+    <tr>
+      <td>Trên 100%</td>
+      <td><span class="badge b-danger">Quá tải</span></td>
+      <td>Kích hoạt điều phối (CP-SAT), báo trưởng ca duyệt</td>
+      <td>Trước ~60 phút nếu xu hướng tăng liên tục</td>
+    </tr>
+  </table>
+
+  <h3>2. Vì sao có hai mốc 15 phút và 60 phút</h3>
+  <div class="grid-2">
+    <div class="card">
+      <p><strong>15 phút — nhịp vận hành.</strong> Đủ để đổi thứ tự lấy hàng, mở thêm bàn đóng gói, gọi người trong cùng ca. Đây là mốc dùng cho cảnh báo <span class="badge b-warn">Cảnh báo</span> ở cấp khu vực.</p>
+    </div>
+    <div class="card">
+      <p><strong>60 phút — nhịp điều ca.</strong> Đủ để gọi tăng cường, đổi lịch xe, xin thêm vật tư. Vượt 100% trong 60 phút thì không thể cứu bằng cách "chạy nhanh hơn", phải đổi nguồn lực.</p>
+    </div>
+  </div>
+  <p>Cả hai mốc đều dựa trên cùng một cách tính: phát cảnh báo khi tỷ lệ tải <em>dự báo</em> chạm ngưỡng, chứ không phải khi đã vượt.</p>
+  <p class="formula">t<sub>cảnh báo</sub> = t<sub>0</sub> + (R* − R<sub>i</sub>(t<sub>0</sub>)) / Ṙ<sub>i</sub> &nbsp;&nbsp;→&nbsp;&nbsp; phát khi t<sub>cảnh báo</sub> − t<sub>0</sub> ≤ 15′ (hoặc 60′)</p>
+
+  <h3>3. Công thức hiển thị trên dashboard</h3>
+  <table>
+    <tr><th>Chỉ số</th><th>Công thức</th><th>Ý nghĩa</th></tr>
+    <tr><td>Tỷ lệ tải</td><td>R<sub>i</sub>(t) = W<sub>i</sub>(t) / C<sub>i</sub>(t), với W<sub>i</sub> = Q<sub>i</sub> + λ<sub>i</sub> × H và C<sub>i</sub> = n<sub>i</sub> × p<sub>i</sub> × (H/60)</td><td>Q<sub>i</sub>: tồn hiện tại; λ<sub>i</sub>: tốc độ đến (đơn/phút); H: chân trời (phút); n<sub>i</sub>: số người; p<sub>i</sub>: năng suất/người/giờ</td></tr>
+    <tr><td>Nhân lực cần</td><td>n<sub>i</sub>* = ⌈ W<sub>i</sub> / (p<sub>i</sub> · T) ⌉, với W<sub>i</sub> = Q<sub>i</sub> + λ<sub>i</sub> × H và T = H/60 (giờ)</td><td>Q<sub>i</sub>: tồn hiện tại; λ<sub>i</sub>: tốc độ đến (đơn/phút); H: chân trời (phút); p<sub>i</sub>: năng suất/người/giờ. Code dùng p<sub>i</sub>/60 và H phút nên tương đương</td></tr>
+    <tr><td>Thời gian xả tồn</td><td>ETA<sub>i</sub> = Q<sub>i</sub> / (C<sub>i</sub><sup>phút</sup> − λ<sub>i</sub>) nếu C<sub>i</sub><sup>phút</sup> &gt; λ<sub>i</sub>, với C<sub>i</sub><sup>phút</sup> = n<sub>i</sub> × p<sub>i</sub> / 60</td><td>Q<sub>i</sub>: tồn chờ; λ<sub>i</sub>: tốc độ việc đến (đơn/phút)</td></tr>
+    <tr><td>Tuổi hàng chờ</td><td>A<sub>i</sub> = max (t − t<sub>j</sub>)</td><td>Phát hiện "tắc mà không ai biết"</td></tr>
+    <tr><td>Thiếu hụt</td><td>Δn<sub>i</sub> = max(0, n<sub>i</sub>* − n<sub>i</sub>)</td><td>Số người phải điều chuyển tới</td></tr>
+  </table>
+  <p class="note"><strong>Nguồn:</strong> R<sub>i</sub> theo Heizer &amp; Render, <em>Operations Management</em>, ch. <em>Capacity and Constraint Management</em>; n<sub>i</sub>* theo phương pháp hao phí lao động – năng suất lao động (Trần Kim Dung, <em>Quản trị Nhân lực</em>, ch. <em>Hoạch định nguồn nhân lực</em>).</p>
+
+  <h3>4. Bộ chỉ số phụ trợ — chống báo động giả</h3>
+  <p>Chỉ nhìn tỷ lệ tải sẽ báo động sai. Dashboard theo dõi song song 4 tín hiệu:</p>
+  <table>
+    <tr><th>Tín hiệu</th><th>Vì sao cần</th></tr>
+    <tr><td><b>Số hàng tồn chờ</b> Q<sub>i</sub></td><td>Tỷ lệ tải cao nhưng hàng chờ đang giảm thì chưa cần báo</td></tr>
+    <tr><td><b>Tuổi hàng chờ</b> A<sub>i</sub></td><td>Cảnh báo khi đơn cũ nhất vượt mốc cam kết (ví dụ 30 phút ở Packing)</td></tr>
+    <tr><td><b>Thời gian hoàn thành dự kiến</b> ETA<sub>i</sub></td><td>So trực tiếp với giờ cut-off của hãng vận chuyển</td></tr>
+    <tr><td><b>Xu hướng</b> Ṙ<sub>i</sub>, Q̇<sub>i</sub></td><td>Chỉ cảnh báo khi xu hướng tăng, tránh báo cho đỉnh tải 2–3 phút</td></tr>
+  </table>
+  <p>Quy tắc chống spam:</p>
+  <ul>
+    <li>Mỗi khu <strong>chỉ mở một cảnh báo</strong>; cảnh báo mới phải <em>nâng cấp mức</em> (Theo dõi → Cảnh báo → Quá tải) mới hiện lại.</li>
+    <li>R<sub>i</sub> phải vượt ngưỡng <strong>liên tiếp ≥ 3 phút</strong> mới phát.</li>
+    <li>Thời gian "nguội" 10 phút sau khi đóng cảnh báo.</li>
+    <li>Tự đóng khi R<sub>i</sub> về dưới ngưỡng <strong>5 điểm %</strong> (hysteresis), không đóng sát ngưỡng.</li>
+    <li>Cảnh báo gắn với <strong>nguyên nhân</strong>: thiếu người / thiếu thiết bị / thiếu vật tư / thiếu vị trí — cách xử lý khác nhau hoàn toàn.</li>
+  </ul>
+
+  <h3>5. KPI hiển thị theo từng giai đoạn</h3>
+  <table>
+    <tr><th>Giai đoạn</th><th>Việc đến W<sub>i</sub></th><th>Năng lực C<sub>i</sub></th><th>KPI chính</th></tr>
+    <tr><td>Nhận hàng</td><td>Số kiện theo lịch xe</td><td>Số nhân viên × kiện/giờ + số cửa nhập</td><td>Kiện/giờ, thời gian xe chờ, kiện chờ nhận</td></tr>
+    <tr><td>Cất hàng</td><td>Số kiện chờ cất</td><td>Số nhân viên × kiện/giờ, số xe nâng</td><td>Kiện/giờ, kiện chờ cất, quãng đường/kiện</td></tr>
+    <tr><td>Lấy hàng</td><td>Số dòng hàng cần lấy</td><td>Số nhân viên × dòng/giờ</td><td>Dòng/giờ, đơn tồn, tỷ lệ lấy đúng</td></tr>
+    <tr><td>Đóng hàng</td><td>Số đơn chờ đóng</td><td>Số bàn × đơn/giờ, lượng vật tư</td><td>Đơn/giờ, backlog, ETA xả tồn</td></tr>
+    <tr><td>Xuất hàng</td><td>Số kiện theo chuyến xe</td><td>Số nhân viên bốc xếp × kiện/giờ</td><td>Kiện/giờ, tỷ lệ kịp cut-off, kiện chờ xuất</td></tr>
+  </table>
+
+  <h3>6. Giới hạn cần nói rõ khi bảo vệ</h3>
+  <div class="card">
+    <p>Bản demo mô phỏng dòng việc bằng mô hình hàng đợi đơn giản (mỗi giai đoạn một hàng đợi, năng suất tuyến tính theo số người), <strong>chưa phải mô hình dự báo đã huấn luyện trên dữ liệu kho thật</strong>. Các ngưỡng 70 / 85 / 100%, 15′ và 60′ là giả định có ghi nguồn, sẽ hiệu chỉnh khi có dữ liệu.</p>
+  </div>
+</div>
+
+<script>
+function switchTab(idx) {
+  document.querySelectorAll('.tab-btn').forEach((btn, i) => {
+    btn.classList.toggle('active', i === idx);
+  });
+  document.querySelectorAll('.tab-content').forEach((content, i) => {
+    content.classList.toggle('active', i === idx);
+  });
+  // Tab Live vừa hiện → đo lại canvas (lúc ẩn clientWidth = 0)
+  if (idx === 3) requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
+}
+
+/* ================= SIMULATION ENGINE SCRIPT ================= */
+(function () {
+  "use strict";
+  const VW = 1180, VH = 660;
+  const STAGES = [
+    { id: "in",   name: "Nhận hàng",  workers: 9,  cap: 1.40 },
+    { id: "put",  name: "Cất hàng",   workers: 8,  cap: 1.40 },
+    { id: "pick", name: "Lấy hàng",   workers: 7,  cap: 0.85 },
+    { id: "pack", name: "Đóng & Phân loại", workers: 13, cap: 1.05 },
+    { id: "out",  name: "Xuất hàng",  workers: 8,  cap: 1.65 }
+  ];
+  const FLEX_START = 6;
+  const BASE_WORKERS = STAGES.map(s => s.workers);
+  const QUEUE_ALERT = 30;
+  const PREDICT_H = 15;
+
+  const NET = {
+    "5g":   { label: "5G SA",   lag: 0.25, jitter: 0.10 },
+    "wifi": { label: "Wi-Fi 6", lag: 4.00, jitter: 0.55 }
+  };
+  const SCN = {
+    normal: { label: "Ngày thường", arrival: 6.0, peakFrom: 1e9, peakTo: 1e9, mult: 1.0 },
+    peak:   { label: "11.11",       arrival: 6.0, peakFrom: 6,   peakTo: 26,  mult: 2.0 }
+  };
+
+  let S = null, running = true, speed = 1;
+  let scenario = "normal", network = "5g";
+  let logEntries = [];
+
+  function reset() {
+    S = {
+      t: 0, q: [0, 0, 0, 0, 0],
+      workers: BASE_WORKERS.slice(), flex: FLEX_START,
+      arrival: [0, 0, 0, 0, 0], util: [0, 0, 0, 0, 0],
+      hist: [], warned: false, warnAt: null, warnLead: null,
+      recAt: null, applyAt: null, hitAt: null, resolvedAt: null,
+      maxQpick: 0, tokens: []
+    };
+    for (let i = 0; i < 26; i++) S.tokens.push({ i: 0, p: Math.random(), cross: i%7===0, speed: 0.55 + Math.random()*0.35 });
+    logEntries = [];
+    logAdd("ok", "Hệ thống khởi động lại.");
+  }
+
+  function logAdd(type, text) {
+    const hh = String(9 + Math.floor(S.t / 60)).padStart(2,'0');
+    const mm = String(Math.floor(S.t % 60)).padStart(2,'0');
+    logEntries.unshift({ time: hh + ":" + mm, type, text });
+    if (logEntries.length > 50) logEntries.pop();
+    renderLog();
+  }
+
+  function renderLog() {
+    const box = document.getElementById("log");
+    if (!box) return;
+    box.innerHTML = logEntries.map(e => 
+      `<div class="e"><span class="t">${e.time}</span><span class="${e.type}">${e.text}</span></div>`
+    ).join('');
+  }
+
+  function arrivalAt(t) {
+    const s = SCN[scenario];
+    let a = s.arrival;
+    if (t >= s.peakFrom && t <= s.peakTo) {
+      const u = (t - s.peakFrom) / Math.max(1, s.peakTo - s.peakFrom);
+      a = s.arrival * (1 + (s.mult - 1) * Math.min(1, u * 2.2));
+    }
+    return a;
+  }
+
+  function step(dt) {
+    if (dt <= 0) return;
+    S.t += dt;
+    const arr = [arrivalAt(S.t), 0, 0, 0, 0];
+    const cap = S.workers.map((w, i) => w * STAGES[i].cap);
+
+    for (let i = 0; i < 5; i++) {
+      const inFlow = arr[i] * dt;
+      const outFlow = Math.min(S.q[i] + inFlow, cap[i] * dt);
+      S.q[i] = Math.max(0, S.q[i] + inFlow - outFlow);
+      S.util[i] = cap[i] > 0 ? arr[i] / cap[i] : 0;
+      const tp = outFlow / dt;
+      if (i === 0) { arr[1] += tp * 0.85; arr[3] += tp * 0.15; }
+      else if (i === 1) { arr[2] += tp; }
+      else if (i === 2) { arr[3] += tp; }
+      else if (i === 3) { arr[4] += tp; }
+    }
+    S.arrival = arr;
+    if (S.q[2] > S.maxQpick) S.maxQpick = S.q[2];
+    S.hist.push({ t: S.t, q: S.q.slice() });
+    if (S.hist.length > 6000) S.hist.shift();
+
+    const lag = NET[network].lag;
+    const seen = observedState(S.t - lag);
+    if (seen) {
+      let qNow = seen.q[2];
+      const prev = observedState(S.t - lag - 4);
+      const trend = prev ? (qNow - prev.q[2]) / 4 : 0;
+      const proj = qNow + trend * PREDICT_H;
+
+      if (!S.warned && proj > QUEUE_ALERT && trend > 0.15) {
+        S.warned = true;
+        S.warnAt = S.t;
+        S.warnLead = Math.max(1, Math.round((QUEUE_ALERT - qNow) / Math.max(0.05, trend)));
+        logAdd("predict", "Dự báo: LẤY HÀNG nghẽn sau ~" + S.warnLead + " phút (dự kiến " + Math.round(proj) + " đơn)");
+      }
+      if (network === "wifi" && !S.warned && S.t > 12 && S.q[2] > QUEUE_ALERT * 0.8) {
+        S.warned = true; S.warnAt = S.t;
+        logAdd("predict", "Wi-Fi 6: Dữ liệu trễ " + lag + " phút, bỏ qua cảnh báo sớm!");
+      }
+    }
+
+    if (S.warned && S.recAt === null && S.t > S.warnAt + 1) {
+      S.recAt = S.t;
+      S.applyAt = S.warnAt + 4;
+      const n = Math.min(FLEX_START, S.flex) || 3;
+      logAdd("action", "Đề xuất: Chuyển " + n + " người dự phòng → LẤY HÀNG. Chờ trưởng ca duyệt…");
+    }
+
+    if (S.applyAt !== null && S.applyAt > 0 && S.t >= S.applyAt) {
+      S.applyAt = -1;
+      const moved = S.flex > 0 ? S.flex : 3;
+      S.flex = 0;
+      S.workers[2] += moved;
+      logAdd("ok", "Đã duyệt — " + moved + " nhân viên tăng cường có mặt tại LẤY HÀNG!");
+    }
+
+    if (S.q[2] > QUEUE_ALERT && S.hitAt === null) {
+      S.hitAt = S.t;
+      logAdd("bad", "NGHẼN THẬT tại LẤY HÀNG (tồn đọng " + Math.round(S.q[2]) + " đơn)");
+    }
+  }
+
+  function observedState(t) {
+    if (t < 0) return null;
+    let lo = 0, hi = S.hist.length - 1, best = null;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (S.hist[mid].t <= t) { best = S.hist[mid]; lo = mid + 1; }
+      else hi = mid - 1;
+    }
+    return best;
+  }
+
+  /* Canvas rendering */
+  const cv = document.getElementById("cv");
+  const ctx = cv.getContext("2d");
+  let scale = 1, dpr = 1;
+
+  function resize() {
+    dpr = window.devicePixelRatio || 1;
+    const cssW = cv.parentElement.clientWidth;
+    if (cssW < 20) return;                 // tab đang ẩn: chờ hiện lại mới đo
+    scale = cssW / VW;
+    cv.style.height = (VH * scale) + "px";
+    cv.width = Math.round(cssW * dpr);
+    cv.height = Math.round(VH * scale * dpr);
+    ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, VW, VH);
+    // Background floor
+    ctx.fillStyle = "#161a21";
+    ctx.strokeStyle = "#2a3140";
+    ctx.lineWidth = 2;
+    if (typeof ctx.roundRect === "function") {
+      ctx.beginPath();
+      ctx.roundRect(30, 30, 1120, 600, 12);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      ctx.fillRect(30, 30, 1120, 600);
+    }
+
+    // Draw Zones
+    ctx.fillStyle = "rgba(77, 163, 255, 0.05)";
+    ctx.fillRect(50, 50, 180, 580);
+    ctx.fillStyle = "rgba(94, 224, 176, 0.05)";
+    ctx.fillRect(240, 50, 380, 580);
+
+    // Zone labels
+    ctx.fillStyle = "#9aa4b2";
+    ctx.font = "12px sans-serif";
+    ctx.fillText("NHẬN HÀNG (Receiving)", 60, 75);
+    ctx.fillText("LƯU TRỮ & KỆ (Putaway)", 250, 75);
+    ctx.fillText("LẤY HÀNG (Picking - Khu A)", 650, 75);
+    ctx.fillText("ĐÓNG GÓI (Packing)", 880, 75);
+
+    // Draw Picking Queue status box
+    const qPick = S ? S.q[2] : 0;
+    const isCongested = qPick > QUEUE_ALERT;
+    ctx.fillStyle = isCongested ? "rgba(255,107,107,0.18)" : S.warned ? "rgba(255,180,84,0.18)" : "rgba(77,163,255,0.12)";
+    ctx.strokeStyle = isCongested ? "#ff6b6b" : S.warned ? "#ffb454" : "#4da3ff";
+    ctx.lineWidth = 2;
+    ctx.fillRect(640, 100, 220, 200);
+    ctx.strokeRect(640, 100, 220, 200);
+
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 14px sans-serif";
+    ctx.fillText("Khu Lấy Hàng (Picking)", 655, 130);
+    ctx.font = "13px sans-serif";
+    ctx.fillText("Tồn đọng: " + Math.round(qPick) + " đơn", 655, 160);
+    ctx.fillText("Nhân sự: " + (S ? S.workers[2] : 7) + " người", 655, 185);
+
+    if (isCongested) {
+      ctx.fillStyle = "#ff6b6b";
+      ctx.font = "bold 13px sans-serif";
+      ctx.fillText("⚠ ĐANG NGHẼN TRẦM TRỌNG", 655, 225);
+    } else if (S && S.warned) {
+      ctx.fillStyle = "#ffb454";
+      ctx.font = "bold 13px sans-serif";
+      ctx.fillText("⚠ SẮP NGHẼN (Dự báo trước)", 655, 225);
+    } else {
+      ctx.fillStyle = "#5ee0b0";
+      ctx.fillText("✔ Vận hành ổn định", 655, 225);
+    }
+
+    // HUD update
+    if (S) {
+      const hh = String(9 + Math.floor(S.t / 60)).padStart(2,'0');
+      const mm = String(Math.floor(S.t % 60)).padStart(2,'0');
+      document.getElementById("clock").textContent = hh + ":" + mm;
+      document.getElementById("arrival").textContent = Math.round(S.arrival[0] * 60) + " đơn/h";
+      document.getElementById("backlog").textContent = Math.round(S.q.reduce((a,b)=>a+b,0)) + " đơn";
+      document.getElementById("lead").textContent = S.warned && S.warnLead ? S.warnLead + " phút" : "—";
+    }
+  }
+
+  let lastTs = performance.now();
+  let raf = null;
+  function loop(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000) * speed * 8;
+    lastTs = ts;
+    if (running && S) {
+      step(dt);
+    }
+    draw();
+    raf = requestAnimationFrame(loop);
+  }
+
+  // Event listeners
+  window.addEventListener("resize", resize);
+  if (typeof ResizeObserver === "function") {
+    new ResizeObserver(() => resize()).observe(cv.parentElement);
+  }
+  document.getElementById("play").addEventListener("click", () => {
+    running = !running;
+    document.getElementById("play").textContent = running ? "⏸ Dừng" : "▶ Tiếp tục";
+    document.getElementById("play").classList.toggle("primary", running);
+  });
+  document.getElementById("reset").addEventListener("click", () => { reset(); });
+
+  document.querySelectorAll(".spd").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      document.querySelectorAll(".spd").forEach(b => b.classList.remove("active"));
+      e.target.classList.add("active");
+      speed = parseInt(e.target.dataset.spd);
+    });
+  });
+
+  document.querySelectorAll(".scn").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      document.querySelectorAll(".scn").forEach(b => b.classList.remove("active"));
+      e.target.classList.add("active");
+      scenario = e.target.dataset.scn;
+      reset();
+    });
+  });
+
+  document.querySelectorAll(".net").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      document.querySelectorAll(".net").forEach(b => b.classList.remove("active"));
+      e.target.classList.add("active");
+      network = e.target.dataset.net;
+      document.getElementById("age").textContent = NET[network].lag + " giây";
+      reset();
+    });
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.code === "Space") { e.preventDefault(); document.getElementById("play").click(); }
+    if (e.code === "KeyR") { reset(); }
+  });
+
+  resize();
+  reset();
+  raf = requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

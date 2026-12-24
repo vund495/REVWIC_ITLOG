@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart WMS 5G — mặt bằng kho chạy live</title>
+<style>
+:root{
+  --bg:#0f1115; --panel:#161a21; --panel2:#1c212b; --line:#2a3140;
+  --fg:#e6e9ef; --muted:#9aa4b2; --accent:#4da3ff; --ok:#5ee0b0;
+  --warn:#ffb454; --danger:#ff6b6b;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--fg); min-height:100vh;
+  font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  font-size:14px;
+}
+header{
+  display:flex; align-items:baseline; gap:14px; flex-wrap:wrap;
+  padding:18px 24px 12px; border-bottom:1px solid var(--line);
+}
+header h1{font-size:18px; margin:0; font-weight:700; letter-spacing:-.2px}
+header .sub{color:var(--muted); font-size:13px}
+header a{color:var(--accent); text-decoration:none; font-size:13px; margin-left:auto}
+
+.app{display:grid; grid-template-columns:1fr 350px; gap:0; align-items:start}
+.stage-area{padding:16px 20px 24px; min-width:0}
+canvas{display:block; width:100%; border-radius:14px; background:#0b0e13; border:1px solid var(--line)}
+
+.hud{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:14px}
+.card{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 12px}
+.card .k{font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted)}
+.card .v{font-size:19px; font-weight:700; margin-top:3px; font-variant-numeric:tabular-nums}
+.card .v small{font-size:12px; font-weight:400; color:var(--muted)}
+.v.ok{color:var(--ok)} .v.warn{color:var(--warn)} .v.danger{color:var(--danger)}
+
+aside{
+  border-left:1px solid var(--line); background:var(--panel);
+  padding:16px 18px 40px; position:sticky; top:0; max-height:100vh; overflow-y:auto;
+}
+aside h2{font-size:11px; letter-spacing:.12em; text-transform:uppercase;
+  color:var(--muted); margin:0 0 10px; font-weight:700}
+aside h2:not(:first-child){margin-top:22px}
+
+.row{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px}
+button{
+  font:inherit; font-size:13px; color:var(--fg); background:var(--panel2);
+  border:1px solid var(--line); border-radius:8px; padding:7px 11px; cursor:pointer;
+  transition:.15s;
+}
+button:hover{border-color:#3b4557; background:#222836}
+button.active{background:rgba(77,163,255,.16); border-color:var(--accent); color:#cfe4ff}
+button.primary{background:rgba(94,224,176,.14); border-color:#2b6b52; color:#bff3e1}
+button:disabled{opacity:.45; cursor:not-allowed}
+
+.legend{display:flex; flex-direction:column; gap:6px; font-size:12.5px; color:var(--muted)}
+.legend i{display:inline-block; width:11px; height:11px; border-radius:3px; margin-right:7px; vertical-align:-1px}
+
+.hint{
+  background:linear-gradient(180deg,rgba(77,163,255,.10),rgba(77,163,255,.04));
+  border:1px solid rgba(77,163,255,.32); border-radius:10px;
+  padding:11px 13px; margin-bottom:20px; font-size:12.5px; color:#cfe0f5; line-height:1.55;
+}
+.hint strong{display:block; color:#fff; font-size:12px; letter-spacing:.04em;
+  text-transform:uppercase; margin-bottom:6px}
+.hint ol{margin:0; padding-left:18px}
+.hint li{margin:3px 0}
+.hint b{color:#fff}
+
+#log{display:flex; flex-direction:column; gap:0; font-family:"Cascadia Code",Consolas,monospace; font-size:11.5px}
+#log .e{display:grid; grid-template-columns:52px 1fr; gap:8px; padding:6px 0; border-bottom:1px solid rgba(255,255,255,.045); line-height:1.45}
+#log .t{color:var(--muted)}
+#log .predict{color:var(--warn)}
+#log .action{color:var(--accent)}
+#log .ok{color:var(--ok)}
+#log .bad{color:var(--danger)}
+#log .empty{color:var(--muted); padding:8px 0; font-style:italic}
+
+footer{color:var(--muted); font-size:12px; padding:0 20px 24px; line-height:1.6}
+kbd{background:var(--panel2); border:1px solid var(--line); border-radius:5px;
+  padding:1px 6px; font-family:inherit; font-size:11.5px}
+
+@media (max-width:980px){
+  .app{grid-template-columns:1fr}
+  aside{border-left:none; border-top:1px solid var(--line); position:static; max-height:none}
+  .hud{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Smart WMS 5G — mặt bằng kho chạy live</h1>
+  <span class="sub">5 khu · 4 dãy kệ · cảnh báo trước khi nghẽn</span>
+  <a href="pipeline-smart-wms-5g.html">← Tài liệu pipeline</a>
+</header>
+
+<div class="app">
+  <div class="stage-area">
+    <div class="hud">
+      <div class="card"><div class="k">Giờ mô phỏng</div><div class="v" id="clock">09:00</div></div>
+      <div class="card"><div class="k">Đơn vào / giờ</div><div class="v" id="arrival">—</div></div>
+      <div class="card"><div class="k">Tồn đọng hệ thống</div><div class="v" id="backlog">—</div></div>
+      <div class="card"><div class="k">Cảnh báo sớm (dự báo)</div><div class="v" id="lead">—</div></div>
+    </div>
+    <canvas id="cv"></canvas>
+    <footer>
+      Nút <kbd>Space</kbd> chạy/dừng · <kbd>R</kbd> đặt lại.
+      Số liệu là <strong>mô phỏng minh hoạ</strong>, không phải đo thực tế —
+      dùng để quan sát cơ chế, không dùng làm kết quả nghiên cứu.
+    </footer>
+  </div>
+
+  <aside>
+    <div class="hint">
+      <strong>Cách xem (20 giây)</strong>
+      <ol>
+        <li>Bấm <b>11.11</b> rồi <b>4×</b></li>
+        <li>Xem chip vàng <b>SẮP NGHẼN</b> hiện trên khu <b>LẤY HÀNG</b> (A)</li>
+        <li>Bấm <b>Wi-Fi 6</b> rồi <b>Đặt lại</b> — cùng kịch bản, cảnh báo bị bỏ và ô đơn đỏ tràn kín khu A</li>
+      </ol>
+    </div>
+
+    <h2>Điều khiển</h2>
+    <div class="row">
+      <button id="play" class="primary">⏸ Dừng</button>
+      <button id="reset">↺ Đặt lại</button>
+    </div>
+    <div class="row">
+      <button class="spd active" data-spd="1">1×</button>
+      <button class="spd" data-spd="2">2×</button>
+      <button class="spd" data-spd="4">4×</button>
+    </div>
+
+    <h2>Kịch bản</h2>
+    <div class="row">
+      <button class="scn active" data-scn="normal">Ngày thường</button>
+      <button class="scn" data-scn="peak">11.11</button>
+    </div>
+
+    <h2>Mạng</h2>
+    <div class="row">
+      <button class="net active" data-net="5g">5G SA</button>
+      <button class="net" data-net="wifi">Wi-Fi 6</button>
+    </div>
+    <div class="card" style="margin-bottom:4px">
+      <div class="k">Tuổi dữ liệu hệ thống nhận</div>
+      <div class="v" id="age" style="font-size:16px">15 giây</div>
+    </div>
+
+    <h2>Chú giải</h2>
+    <div class="legend">
+      <div><i style="background:#2f6fd0"></i>Đơn đi luồng chính (nhận → cất → lấy → đóng → xuất)</div>
+      <div><i style="background:#0e8f6e"></i>Đơn cross-dock (nhận → đóng gói)</div>
+      <div><i style="background:#f0a63a"></i>Ô vuông trong khu A: đơn đang chờ</div>
+      <div><i style="background:#ffb454"></i>Cảnh báo dự báo trước nghẽn</div>
+      <div><i style="background:#e5484d"></i>Đang nghẽn (vượt 30 đơn)</div>
+    </div>
+
+    <h2>Nhật ký quyết định</h2>
+    <div id="log"><div class="empty">Bấm chạy để bắt đầu…</div></div>
+  </aside>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ================= Bố cục mặt bằng (hệ toạ độ ảo) ================= */
+  const VW = 1180, VH = 660;
+
+  const PLAN = {
+    wall:  { x0: 26,  y0: 26,  x1: 1154, y1: 634 },
+    floor: { x0: 42,  y0: 42,  x1: 1138, y1: 618 },
+    recv:  { x0: 44,  y0: 44,  x1: 230,  y1: 616 },
+    conv:  { x0: 50,  y0: 596, x1: 900,  y1: 612 },
+    racks: { xs: [250, 322, 394, 466], w: 48, y0: 96, y1: 578 },
+    zones: { x0: 644, x1: 852, A: [70, 200], B: [200, 360], C: [360, 578] },
+    pack:  { x0: 866, y0: 70,  x1: 924,  y1: 270 },
+    docksL: [[6, 430, 26, 520], [6, 150, 26, 240]],
+    docksR: [[1154, 70, 1174, 160], [1154, 270, 1174, 360], [1154, 430, 1174, 520]]
+  };
+
+  /* Đường đi của một đơn qua 5 khu (polyline) */
+  const ROUTES = [
+    [[16, 470], [70, 470], [212, 470]],
+    [[212, 470], [236, 470], [236, 70], [566, 70], [566, 430], [664, 430]],
+    [[664, 430], [664, 280], [706, 280], [706, 150], [760, 150], [800, 128]],
+    [[800, 128], [860, 128], [892, 150]],
+    [[892, 150], [936, 132], [1058, 112], [1116, 112]]
+  ];
+  const CROSS_ROUTE = [[212, 470], [236, 470], [236, 54], [872, 54], [892, 150]];
+
+  const STAGES = [
+    { id: "in",   name: "Nhận hàng",  workers: 9,  cap: 1.40 },
+    { id: "put",  name: "Cất hàng",   workers: 8,  cap: 1.40 },
+    { id: "pick", name: "Lấy hàng",   workers: 7,  cap: 0.85 },
+    { id: "pack", name: "Đóng & Phân loại", workers: 13, cap: 1.05 },
+    { id: "out",  name: "Xuất hàng",  workers: 8,  cap: 1.65 }
+  ];
+
+  const FLEX_START = 6;
+  const BASE_WORKERS = STAGES.map(s => s.workers);
+  const QUEUE_ALERT = 30;
+  const PREDICT_H = 15;
+  const SIM_MIN_PER_SEC = 3;
+
+  const NET = {
+    "5g":   { label: "5G SA",   lag: 0.25, jitter: 0.10, lossMult: 1 },
+    "wifi": { label: "Wi-Fi 6", lag: 4.00, jitter: 0.55, lossMult: 3 }
+  };
+  const APPROVE_DELAY = 4;
+
+  const SCN = {
+    normal: { label: "Ngày thường", arrival: 6.0, peakFrom: 1e9, peakTo: 1e9, mult: 1.0 },
+    peak:   { label: "11.11",       arrival: 6.0, peakFrom: 6,   peakTo: 26,  mult: 2.0 }
+  };
+
+  /* ================= Trạng thái ================= */
+  let S = null, running = true, speed = 1;
+  let scenario = "normal", network = "5g";
+  let lastT = 0, raf = null, log = [];
+
+  function reset() {
+    S = {
+      t: 0, q: [0, 0, 0, 0, 0],
+      workers: BASE_WORKERS.slice(), flex: FLEX_START,
+      arrival: [0, 0, 0, 0, 0], util: [0, 0, 0, 0, 0],
+      hist: [], warned: false, warnAt: null, warnLead: null,
+      recAt: null, applyAt: null, recApplied: false,
+      hitAt: null, resolvedAt: null, prevented: false,
+      maxQpick: 0, tokens: [], supply: 1
+    };
+    for (let i = 0; i < 26; i++) S.tokens.push(makeToken(i));
+    log = [];
+    renderLog();
+  }
+
+  function makeToken(i) {
+    const cross = i % 7 === 0;
+    return {
+      i: 0, p: Math.random(), cross: cross,
+      speed: 0.55 + Math.random() * 0.35,
+      y: (Math.random() - 0.5) * 14
+    };
+  }
+
+  /* ================= Mô hình ================= */
+  function arrivalAt(t) {
+    const s = SCN[scenario];
+    let a = s.arrival;
+    if (t >= s.peakFrom && t <= s.peakTo) {
+      const span = Math.max(1, s.peakTo - s.peakFrom);
+      const u = (t - s.peakFrom) / span;
+      a = s.arrival * (1 + (s.mult - 1) * Math.min(1, u * 2.2));
+    }
+    return a;
+  }
+
+  function step(dt) {
+    if (dt <= 0) return;
+    S.t += dt;
+
+    const arr = [arrivalAt(S.t), 0, 0, 0, 0];
+    const cap = S.workers.map(function (w, i) { return w * STAGES[i].cap; });
+
+    for (let i = 0; i < 5; i++) {
+      const inFlow = arr[i] * dt;
+      const outFlow = Math.min(S.q[i] + inFlow, cap[i] * dt);
+      S.q[i] = Math.max(0, S.q[i] + inFlow - outFlow);
+      S.util[i] = cap[i] > 0 ? arr[i] / cap[i] : 0;
+      const tp = outFlow / dt;
+      if (i === 0) { arr[1] += tp * 0.85; arr[3] += tp * 0.15; }
+      else if (i === 1) { arr[2] += tp; }
+      else if (i === 2) { arr[3] += tp; }
+      else if (i === 3) { arr[4] += tp; }
+    }
+    S.arrival = arr;
+    if (S.q[2] > S.maxQpick) S.maxQpick = S.q[2];
+
+    S.hist.push({ t: S.t, q: S.q.slice() });
+    if (S.hist.length > 6000) S.hist.shift();
+
+    const lag = NET[network].lag;
+    const seen = observedState(S.t - lag);
+    if (seen) {
+      let qNow = seen.q[2];
+      if (network === "wifi") qNow *= 1 + (Math.random() - 0.5) * 0.18;
+      const prev = observedState(S.t - lag - 4);
+      const trend = prev ? (qNow - prev.q[2]) / 4 : 0;
+      const proj = qNow + trend * PREDICT_H;
+
+      if (!S.warned && proj > QUEUE_ALERT && trend > 0.15) {
+        S.warned = true;
+        S.warnAt = S.t;
+        S.warnLead = Math.max(1, Math.round((QUEUE_ALERT - qNow) / Math.max(0.05, trend)));
+        logAdd("predict",
+          "Dự báo: LẤY HÀNG sẽ nghẽn sau ~" + S.warnLead + " phút" +
+          " (tồn đọng dự kiến " + Math.round(proj) + " đơn)");
+      }
+      // Wi-Fi: dữ liệu cũ -> đôi khi bỏ cảnh báo
+      if (network === "wifi" && !S.warned && S.t > 12 && S.q[2] > QUEUE_ALERT * 0.8) {
+        S.warned = true; S.warnAt = S.t; S.warnLead = 0;
+        logAdd("predict", "Bỏ cảnh báo: dữ liệu cũ " + Math.round(lag) + " phút, cờ stale bật");
+      }
+    }
+
+    if (S.warned && S.recAt === null && S.t > S.warnAt + 1) {
+      S.recAt = S.t;
+      S.applyAt = S.warnAt + APPROVE_DELAY;
+      const n = Math.min(FLEX_START, S.flex) || 3;
+      const src = S.flex > 0 ? "dự phòng" : "khu ít tải";
+      logAdd("action",
+        "Đề xuất: chuyển " + n + " người " + src + " → LẤY HÀNG (chi phí " + n + "×90 s di chuyển)");
+      logAdd("action", "Chờ trưởng ca duyệt…");
+    }
+
+    if (S.applyAt !== null && S.applyAt > 0 && S.t >= S.applyAt) {
+      S.applyAt = -1;
+      let moved, from = null;
+      if (S.flex > 0) { moved = S.flex; S.flex = 0; }
+      else {
+        const d = pickDonor();
+        moved = Math.max(1, Math.min(3, S.workers[d] - 1));
+        S.workers[d] -= moved;
+        from = STAGES[d].name.toUpperCase();
+      }
+      S.workers[2] += moved;
+      S.recApplied = true;
+      logAdd("ok",
+        "Đã duyệt — " + moved + " người " + (from === null ? "dự phòng" : from) +
+        " có mặt tại LẤY HÀNG (mất " + APPROVE_DELAY + " phút từ lúc cảnh báo)");
+    }
+
+    if (S.q[2] > QUEUE_ALERT && S.hitAt === null) {
+      S.hitAt = S.t;
+      logAdd("bad", "NGHẼN THẬT tại LẤY HÀNG (tồn đọng " + Math.round(S.q[2]) + " đơn)");
+    }
+    if (S.hitAt !== null && S.q[2] < QUEUE_ALERT * 0.5 && S.resolvedAt === null) {
+      S.resolvedAt = S.t;
+      logAdd("ok", "Đã giải toả sau " + Math.round(S.t - S.hitAt) + " phút");
+    }
+    if (S.warned && S.hitAt === null && !S.prevented && S.t > SCN[scenario].peakTo + 6) {
+      S.prevented = true;
+      logAdd("ok", "Kết thúc cao điểm — nghẽn đã được ngăn (tồn đọng đỉnh " +
+        Math.round(S.maxQpick) + " đơn)");
+    }
+
+    for (const tk of S.tokens) advanceToken(tk, dt);
+  }
+
+  function observedState(t) {
+    if (t < 0) return null;
+    let lo = 0, hi = S.hist.length - 1, best = null;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (S.hist[mid].t <= t) { best = S.hist[mid]; lo = mid + 1; }
+      else hi = mid - 1;
+    }
+    return best;
+  }
+
+  function pickDonor() {
+    let best = 0, bestUtil = 1e9;
+    for (const i of [0, 1, 3, 4]) {
+      if (S.util[i] < bestUtil) { bestUtil = S.util[i]; best = i; }
+    }
+    return best;
+  }
+
+  function advanceToken(tk, dt) {
+    if (tk.cross) {
+      tk.p += dt * 0.05 * tk.speed;
+      if (tk.p >= 1) { tk.p = 0; tk.cross = false; tk.i = 3; }
+    } else {
+      tk.p += dt * 0.05 * tk.speed * (0.55 + 0.45 / Math.max(1, S.util[tk.i] * 1.2));
+      if (tk.p >= 1) {
+        tk.p = 0;
+        tk.i += 1;
+        if (tk.i > 4) { tk.i = 0; tk.cross = Math.random() < 0.14; }
+      }
+    }
+  }
+
+  /* ================= Vẽ ================= */
+  const cv = document.getElementById("cv");
+  const ctx = cv.getContext("2d");
+  let scale = 1, dpr = 1;
+
+  function resize() {
+    dpr = window.devicePixelRatio || 1;
+    const cssW = cv.parentElement.clientWidth;
+    scale = cssW / VW;
+    cv.style.height = (VH * scale) + "px";
+    cv.width = Math.round(cssW * dpr);
+    cv.height = Math.round(VH * scale * dpr);
+    ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+
+  function rrect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  /* -- polyline -- */
+  const LEN = ROUTES.map(function (pts) { return pathLen(pts); });
+  const CLEN = pathLen(CROSS_ROUTE);
+
+  function pathLen(pts) {
+    let s = 0;
+    for (let i = 1; i < pts.length; i++) {
+      s += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    }
+    return s;
+  }
+
+  function pointOn(pts, total, p) {
+    let d = Math.max(0, Math.min(1, p)) * total;
+    for (let i = 1; i < pts.length; i++) {
+      const seg = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      if (d <= seg) {
+        const u = seg ? d / seg : 0;
+        return {
+          x: pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * u,
+          y: pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * u
+        };
+      }
+      d -= seg;
+    }
+    const last = pts[pts.length - 1];
+    return { x: last[0], y: last[1] };
+  }
+
+  function strokeRoute(pts, color, width, dash) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    if (dash) ctx.setLineDash(dash);
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function zoneColor(i) {
+    const q = S.q[i], u = S.util[i];
+    if (i === 2) {
+      if (q > QUEUE_ALERT) return { fill: "#f3c9c9", edge: "#c25454" };
+      if (S.warned) return { fill: "#fbe6c6", edge: "#c99a3c" };
+    }
+    return { fill: "#fbf4cf", edge: "#c9a227" };
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, VW, VH);
+
+    // nền tối + lưới mờ
+    ctx.strokeStyle = "rgba(255,255,255,.025)";
+    ctx.lineWidth = 1;
+    for (let x = 0; x < VW; x += 40) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, VH); ctx.stroke();
+    }
+    for (let y = 0; y < VH; y += 40) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(VW, y); ctx.stroke();
+    }
+
+    drawPlanBase();
+    drawRoutes();
+    drawZones();
+    drawRacks();
+    drawReceiving();
+    drawPacking();
+    drawDocks();
+    drawQueues();
+    drawTokens();
+    drawStatusChip();
+    drawFlex();
+  }
+
+  function drawPlanBase() {
+    // bóng
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,.55)";
+    ctx.shadowBlur = 24;
+    ctx.shadowOffsetY = 8;
+    ctx.fillStyle = "#f4f6f9";
+    rrect(PLAN.wall.x0, PLAN.wall.y0,
+      PLAN.wall.x1 - PLAN.wall.x0, PLAN.wall.y1 - PLAN.wall.y0, 6);
+    ctx.fill();
+    ctx.restore();
+
+    // tường
+    ctx.fillStyle = "#dfe4ea";
+    ctx.fillRect(PLAN.wall.x0, PLAN.wall.y0,
+      PLAN.wall.x1 - PLAN.wall.x0, PLAN.wall.y1 - PLAN.wall.y0);
+    ctx.strokeStyle = "#39424e";
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(PLAN.wall.x0 + .5, PLAN.wall.y0 + .5,
+      PLAN.wall.x1 - PLAN.wall.x0 - 1, PLAN.wall.y1 - PLAN.wall.y0 - 1);
+
+    // sàn
+    ctx.fillStyle = "#fbfcfe";
+    ctx.fillRect(PLAN.floor.x0, PLAN.floor.y0,
+      PLAN.floor.x1 - PLAN.floor.x0, PLAN.floor.y1 - PLAN.floor.y0);
+    ctx.strokeStyle = "#aeb8c5";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(PLAN.floor.x0 + .5, PLAN.floor.y0 + .5,
+      PLAN.floor.x1 - PLAN.floor.x0 - 1, PLAN.floor.y1 - PLAN.floor.y0 - 1);
+  }
+
+  function drawRoutes() {
+    // luồng chính
+    for (let i = 0; i < ROUTES.length; i++) {
+      strokeRoute(ROUTES[i], "rgba(140,155,175,.55)", 2.2);
+      const last = ROUTES[i][ROUTES[i].length - 1];
+      const prev = ROUTES[i][ROUTES[i].length - 2];
+      const ang = Math.atan2(last[1] - prev[1], last[0] - prev[0]);
+      arrowHead(last[0], last[1], ang, "rgba(140,155,175,.75)", 7);
+    }
+    // cross-dock
+    strokeRoute(CROSS_ROUTE, "rgba(14,143,110,.45)", 1.8, [7, 6]);
+    ctx.fillStyle = "rgba(14,143,110,.85)";
+    ctx.font = "600 11px Segoe UI, system-ui, sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText("cross-dock ~14%  (nhận → đóng gói)", 300, 46);
+
+    // nhãn từng chặng
+    ctx.fillStyle = "rgba(90,102,120,.9)";
+    ctx.font = "600 10.5px Segoe UI, system-ui, sans-serif";
+    ctx.textAlign = "center";
+  }
+
+  function arrowHead(x, y, ang, color, size) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-size, -size * 0.55);
+    ctx.lineTo(-size, size * 0.55);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawRacks() {
+    const R = PLAN.racks;
+    for (const x of R.xs) {
+      ctx.fillStyle = "#e9edf2";
+      ctx.fillRect(x, R.y0, R.w, R.y1 - R.y0);
+      ctx.strokeStyle = "#9aa5b4";
+      ctx.lineWidth = .9;
+      ctx.strokeRect(x + .5, R.y0 + .5, R.w - 1, R.y1 - R.y0 - 1);
+      ctx.strokeStyle = "#c3cad4";
+      ctx.lineWidth = .5;
+      for (let y = R.y0 + 14; y < R.y1; y += 14) {
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + R.w, y); ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.moveTo(x + R.w / 2, R.y0); ctx.lineTo(x + R.w / 2, R.y1);
+      ctx.stroke();
+    }
+
+    // nhãn kệ
+    const cx = (R.xs[0] + R.xs[R.xs.length - 1] + R.w) / 2;
+    pill(cx, 88, "KỆ LƯU TRỮ · 4 DÃY", 12.5, "#2c333d", "rgba(255,255,255,.86)");
+    pill(cx, 110, S.workers[1] + " người cất hàng · tải " +
+      Math.round((S.util[1] || 0) * 100) + "%", 10.5, "#5a6678", "rgba(255,255,255,.8)");
+  }
+
+  function pill(cx, y, text, size, color, bg) {
+    ctx.font = "700 " + size + "px Segoe UI, system-ui, sans-serif";
+    const w = ctx.measureText(text).width + 16;
+    ctx.fillStyle = bg;
+    rrect(cx - w / 2, y - size * 0.9, w, size * 1.8, size * 0.9);
+    ctx.fill();
+    ctx.fillStyle = color;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, cx, y + 1);
+    ctx.textBaseline = "alphabetic";
+  }
+
+  function drawReceiving() {
+    const r = PLAN.recv;
+    ctx.fillStyle = "#eef1f5";
+    ctx.fillRect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0);
+    ctx.strokeStyle = "#c3cbd6";
+    ctx.lineWidth = .8;
+    ctx.strokeRect(r.x0 + .5, r.y0 + .5, r.x1 - r.x0 - 1, r.y1 - r.y0 - 1);
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#2c333d";
+    ctx.font = "700 14px Segoe UI, system-ui, sans-serif";
+    ctx.fillText("NHẬN HÀNG", 137, 98);
+    ctx.font = "500 10.5px Segoe UI, system-ui, sans-serif";
+    ctx.fillStyle = "#5a6678";
+    ctx.fillText("S3 · thu nhận", 137, 118);
+    ctx.fillText(S.workers[0] + " người · tải " + Math.round((S.util[0] || 0) * 100) + "%",
+      137, 136);
+
+    // băng tải
+    ctx.fillStyle = "#e5e9ef";
+    ctx.fillRect(50, 596, 850, 16);
+    ctx.strokeStyle = "#c0c8d3";
+    ctx.lineWidth = .7;
+    ctx.strokeRect(50.5, 596.5, 849, 15);
+    ctx.fillStyle = "#8b95a3";
+    ctx.font = "500 10px Segoe UI, system-ui, sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText("băng tải", 58, 607);
+  }
+
+  function drawZones() {
+    const Z = PLAN.zones;
+    const cols = [zoneColor(2), { fill: "#d7e2f3", edge: "#6b8fb5" }, { fill: "#dbe9d7", edge: "#6f9a6c" }];
+    const names = ["A", "B", "C"];
+    const spans = [Z.A, Z.B, Z.C];
+
+    for (let k = 0; k < 3; k++) {
+      const span = spans[k];
+      ctx.fillStyle = cols[k].fill;
+      ctx.fillRect(Z.x0, span[0], Z.x1 - Z.x0, span[1] - span[0]);
+      ctx.strokeStyle = cols[k].edge;
+      ctx.lineWidth = 1.1;
+      ctx.strokeRect(Z.x0 + .5, span[0] + .5, Z.x1 - Z.x0 - 1, span[1] - span[0] - 1);
+    }
+
+    const cx = (Z.x0 + Z.x1) / 2;
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#2c333d";
+    ctx.font = "700 14px Segoe UI, system-ui, sans-serif";
+    ctx.fillText("KHU LẤY HÀNG", cx, 96);
+    ctx.font = "500 11px Segoe UI, system-ui, sans-serif";
+    ctx.fillStyle = "#4a5462";
+    ctx.fillText("A · hàng bán chạy", cx, 116);
+
+    ctx.font = "700 14px Segoe UI, system-ui, sans-serif";
+    ctx.fillStyle = "#2c333d";
+    ctx.fillText("KHU TỒN LỚN", cx, 306);
+    ctx.font = "500 11px Segoe UI, system-ui, sans-serif";
+    ctx.fillStyle = "#4a5462";
+    ctx.fillText("B · luân chuyển trung bình", cx, 326);
+
+    ctx.font = "700 14px Segoe UI, system-ui, sans-serif";
+    ctx.fillStyle = "#2c333d";
+    ctx.fillText("KHU DỰ TRỮ", cx, 440);
+    ctx.font = "500 11px Segoe UI, system-ui, sans-serif";
+    ctx.fillStyle = "#4a5462";
+    ctx.fillText("C · hàng chậm", cx, 460);
+
+    // mini rack trong khu A
+    ctx.fillStyle = "rgba(249,234,166,.9)";
+    for (const x of [664, 700, 736]) {
+      ctx.fillRect(x, 168, 26, 26);
+      ctx.strokeStyle = "#b8952a";
+      ctx.lineWidth = .7;
+      ctx.strokeRect(x + .5, 168.5, 25, 25);
+    }
+  }
+
+  function drawPacking() {
+    const p = PLAN.pack;
+    ctx.fillStyle = "#eef1f5";
+    ctx.fillRect(p.x0, p.y0, p.x1 - p.x0, p.y1 - p.y0);
+    ctx.strokeStyle = "#96a1af";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(p.x0 + .5, p.y0 + .5, p.x1 - p.x0 - 1, p.y1 - p.y0 - 1);
+
+    ctx.save();
+    ctx.translate((p.x0 + p.x1) / 2, (p.y0 + p.y1) / 2 - 20);
+    ctx.rotate(Math.PI / 2);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#2c333d";
+    ctx.font = "700 11px Segoe UI, system-ui, sans-serif";
+    ctx.fillText("ĐÓNG GÓI & PHÂN LOẠI", 0, 0);
+    ctx.restore();
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#5a6678";
+    ctx.font = "500 10px Segoe UI, system-ui, sans-serif";
+    ctx.fillText(S.workers[3] + " người", (p.x0 + p.x1) / 2, p.y1 - 8);
+  }
+
+  function drawDocks() {
+    for (const d of PLAN.docksL) {
+      ctx.fillStyle = "#dbe0e7";
+      ctx.fillRect(d[0], d[1], d[2] - d[0], d[3] - d[1]);
+      ctx.strokeStyle = "#7f8a99";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(d[0] + .5, d[1] + .5, d[2] - d[0] - 1, d[3] - d[1] - 1);
+      arrowHead(d[2] - 3, (d[1] + d[3]) / 2, 0, "#39424e", 8);
+    }
+    for (const d of PLAN.docksR) {
+      ctx.fillStyle = "#dbe0e7";
+      ctx.fillRect(d[0], d[1], d[2] - d[0], d[3] - d[1]);
+      ctx.strokeStyle = "#7f8a99";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(d[0] + .5, d[1] + .5, d[2] - d[0] - 1, d[3] - d[1] - 1);
+      arrowHead(d[0] + 3, (d[1] + d[3]) / 2, Math.PI, "#39424e", 8);
+    }
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#2c333d";
+    ctx.font = "700 14px Segoe UI, system-ui, sans-serif";
+    ctx.fillText("XUẤT HÀNG", 1005, 300);
+    ctx.font = "500 10.5px Segoe UI, system-ui, sans-serif";
+    ctx.fillStyle = "#5a6678";
+    ctx.fillText("S9 · đo SLA · " + S.workers[4] + " người", 1005, 320);
+  }
+
+  function drawQueues() {
+    const Z = PLAN.zones;
+    const n = Math.min(24, Math.round(S.q[2] / 1.5));
+    const congested = S.q[2] > QUEUE_ALERT;
+    const warn = !congested && S.warned;
+    const col = congested ? "#e5484d" : warn ? "#f0a63a" : "#2f8f5b";
+
+    const x0 = 656, y0 = 158, size = 13, gap = 3, per = 13;
+    for (let i = 0; i < n; i++) {
+      const r = Math.floor(i / per), c = i % per;
+      ctx.fillStyle = col;
+      ctx.globalAlpha = 0.9;
+      rrect(x0 + c * (size + gap), y0 + r * (size + gap), size, size, 2.5);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = congested ? "#a12a2d" : warn ? "#8a5d13" : "#2c6b4c";
+    ctx.font = "700 11px Segoe UI, system-ui, sans-serif";
+    ctx.fillText("hàng chờ " + Math.round(S.q[2]) + " đơn", 660, 150);
+
+    // tồn đọng ở đóng gói
+    const n2 = Math.min(12, Math.round(S.q[3] / 3));
+    for (let i = 0; i < n2; i++) {
+      const r = Math.floor(i / 3), c = i % 3;
+      ctx.fillStyle = "rgba(90,102,120,.45)";
+      rrect(872 + c * 15, 196 + r * 15, 12, 12, 2.5);
+      ctx.fill();
+    }
+  }
+
+  function drawStatusChip() {
+    if (S.q[2] > QUEUE_ALERT) {
+      chip("NGHẼN · " + Math.round(S.q[2]) + " đơn", 748, 236, "#e5484d");
+    } else if (S.warned) {
+      const txt = S.warnLead > 0
+        ? "SẮP NGHẼN · CÒN " + S.warnLead + " PHÚT"
+        : "CẢNH BÁO BỊ BỎ · DỮ LIỆU CŨ";
+      chip(txt, 748, 236, S.warnLead > 0 ? "#f0a63a" : "#d97706", S.warnLead === 0);
+    }
+
+    // halo quanh khu A
+    const Z = PLAN.zones;
+    if (S.warned || S.q[2] > QUEUE_ALERT) {
+      const bad = S.q[2] > QUEUE_ALERT;
+      const pulse = 0.5 + 0.5 * Math.sin(performance.now() / (bad ? 170 : 260));
+      ctx.save();
+      ctx.beginPath();
+      if (!bad) ctx.setLineDash([7, 5]);
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = bad
+        ? "rgba(229,72,77," + (0.5 + 0.35 * pulse) + ")"
+        : "rgba(240,166,58," + (0.45 + 0.35 * pulse) + ")";
+      if (bad) { ctx.shadowColor = "rgba(229,72,77,.8)"; ctx.shadowBlur = 14 + 10 * pulse; }
+      rrect(Z.x0 - 6, Z.A[0] - 6, Z.x1 - Z.x0 + 12, Z.A[1] - Z.A[0] + 12, 10);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function chip(text, cx, y, color, dim) {
+    ctx.save();
+    ctx.font = "700 11.5px Segoe UI, system-ui, sans-serif";
+    const w = ctx.measureText(text).width + 22;
+    ctx.fillStyle = color;
+    ctx.globalAlpha = dim ? 0.85 : 1;
+    rrect(cx - w / 2, y - 13, w, 24, 12);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    if (dim) {
+      ctx.strokeStyle = "rgba(255,255,255,.8)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(cx - w / 2 + 6, y - 1);
+      ctx.lineTo(cx + w / 2 - 6, y - 1);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#0b0e13";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, cx, y + 1);
+    ctx.textBaseline = "alphabetic";
+    ctx.restore();
+  }
+
+  function drawTokens() {
+    for (const tk of S.tokens) {
+      let p;
+      if (tk.cross) {
+        p = pointOn(CROSS_ROUTE, CLEN, tk.p);
+      } else {
+        p = pointOn(ROUTES[tk.i], LEN[tk.i], tk.p);
+      }
+      const glow = tk.cross ? "rgba(14,143,110,.16)" : "rgba(47,111,208,.16)";
+      const core = tk.cross ? "#0e8f6e" : "#2f6fd0";
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 8, 0, Math.PI * 2);
+      ctx.fillStyle = glow; ctx.fill();
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+      ctx.fillStyle = core; ctx.fill();
+    }
+  }
+
+  function drawFlex() {
+    ctx.textAlign = "left";
+    ctx.font = "600 12px Segoe UI, system-ui, sans-serif";
+    const txt = "Nhân sự dự phòng: " + S.flex + " người";
+    const w = ctx.measureText(txt).width + 24;
+    ctx.fillStyle = "rgba(28,33,43,.95)";
+    rrect(48, VH - 40, w, 26, 8); ctx.fill();
+    ctx.strokeStyle = "rgba(60,72,92,.9)"; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = S.flex > 0 ? "#9aa4b2" : "#ffb454";
+    ctx.fillText(txt, 60, VH - 22);
+  }
+
+  /* ================= HUD & log ================= */
+  const elClock = document.getElementById("clock");
+  const elArr = document.getElementById("arrival");
+  const elBack = document.getElementById("backlog");
+  const elLead = document.getElementById("lead");
+  const elAge = document.getElementById("age");
+  const elLog = document.getElementById("log");
+
+  function fmtClock(t) {
+    const total = 9 * 60 + Math.floor(t);
+    const h = Math.floor(total / 60) % 24;
+    const m = total % 60;
+    return String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0");
+  }
+
+  function updateHud() {
+    elClock.textContent = fmtClock(S.t);
+    const a = arrivalAt(S.t) * 60;
+    elArr.textContent = Math.round(a) + " đơn";
+    elArr.className = "v " + (a > 1000 ? "danger" : a > 600 ? "warn" : "");
+
+    const total = S.q.reduce((s, v) => s + v, 0);
+    elBack.textContent = Math.round(total) + " đơn";
+    elBack.className = "v " + (S.q[2] > QUEUE_ALERT ? "danger" : total > 45 ? "warn" : "ok");
+
+    if (S.warnAt !== null && S.hitAt !== null) {
+      const lead = S.hitAt - S.warnAt;
+      elLead.innerHTML = lead.toFixed(1) + " <small>phút · đã nghẽn</small>";
+      elLead.className = "v " + (lead >= 5 ? "warn" : "danger");
+    } else if (S.warnAt !== null) {
+      elLead.innerHTML = (S.warnLead > 0 ? "~" + S.warnLead : "0") +
+        " <small>phút · nghẽn được ngăn</small>";
+      elLead.className = "v ok";
+    } else {
+      elLead.innerHTML = "—";
+      elLead.className = "v";
+    }
+
+    const lag = NET[network].lag;
+    elAge.textContent = lag < 1
+      ? Math.round(lag * 60) + " giây"
+      : Math.floor(lag) + " phút " + Math.round((lag % 1) * 60) + " giây";
+  }
+
+  function logAdd(kind, text) {
+    log.push({ kind: kind, t: S.t, text: text });
+    if (log.length > 60) log.shift();
+    renderLog();
+  }
+
+  function renderLog() {
+    if (!log.length) {
+      elLog.innerHTML = '<div class="empty">Bấm chạy để bắt đầu…</div>';
+      return;
+    }
+    elLog.innerHTML = log.slice().reverse().map(function (e) {
+      return '<div class="e"><span class="t">' + fmtClock(e.t) +
+        '</span><span class="' + e.kind + '">' + e.text + "</span></div>";
+    }).join("");
+  }
+
+  /* ================= Vòng lặp ================= */
+  function frame(now) {
+    raf = requestAnimationFrame(frame);
+    if (!lastT) lastT = now;
+    let dt = (now - lastT) / 1000;
+    lastT = now;
+    dt = Math.min(dt, 0.1);
+    if (running) {
+      step(dt * speed * SIM_MIN_PER_SEC);
+      if (S.t > 120) { running = false; syncPlayBtn(); logAdd("ok", "Kết thúc ca mô phỏng"); }
+      updateHud();
+    }
+    draw();
+  }
+
+  /* ================= Điều khiển ================= */
+  const btnPlay = document.getElementById("play");
+
+  function syncPlayBtn() {
+    btnPlay.textContent = running ? "⏸ Dừng" : "▶ Chạy";
+    btnPlay.className = running ? "primary" : "";
+  }
+
+  btnPlay.addEventListener("click", function () {
+    if (S.t > 120) reset();
+    running = !running;
+    syncPlayBtn();
+  });
+
+  document.getElementById("reset").addEventListener("click", function () {
+    reset();
+    running = true;
+    syncPlayBtn();
+  });
+
+  document.querySelectorAll(".spd").forEach(function (b) {
+    b.addEventListener("click", function () {
+      document.querySelectorAll(".spd").forEach(function (x) { x.classList.remove("active"); });
+      b.classList.add("active");
+      speed = +b.dataset.spd;
+    });
+  });
+
+  document.querySelectorAll(".scn").forEach(function (b) {
+    b.addEventListener("click", function () {
+      document.querySelectorAll(".scn").forEach(function (x) { x.classList.remove("active"); });
+      b.classList.add("active");
+      scenario = b.dataset.scn;
+      reset(); running = true; syncPlayBtn();
+    });
+  });
+
+  document.querySelectorAll(".net").forEach(function (b) {
+    b.addEventListener("click", function () {
+      document.querySelectorAll(".net").forEach(function (x) { x.classList.remove("active"); });
+      b.classList.add("active");
+      network = b.dataset.net;
+      S.warned = false; S.warnAt = null; S.warnLead = null;
+      S.recAt = null; S.recApplied = false; S.hitAt = null; S.resolvedAt = null;
+      S.applyAt = null;
+      S.workers = BASE_WORKERS.slice();
+      S.flex = FLEX_START;
+      const lg = NET[network].lag;
+      logAdd("action", "Đổi mạng → " + NET[network].label + " (tuổi dữ liệu " +
+        (lg < 1 ? Math.round(lg * 60) + " giây" : Math.floor(lg) + " phút") + ")");
+      updateHud();
+    });
+  });
+
+  window.addEventListener("keydown", function (e) {
+    if (e.code === "Space") { e.preventDefault(); btnPlay.click(); }
+    if (e.key === "r" || e.key === "R") { document.getElementById("reset").click(); }
+  });
+
+  /* ================= Khởi động (+ tham số URL để chụp/kiểm tra) ================= */
+  reset();
+
+  const qs = new URLSearchParams(location.search);
+  if (qs.get("scn") === "peak") {
+    scenario = "peak";
+    document.querySelectorAll(".scn").forEach(function (x) {
+      x.classList.toggle("active", x.dataset.scn === "peak");
+    });
+  }
+  if (qs.get("net") === "wifi") {
+    network = "wifi";
+    document.querySelectorAll(".net").forEach(function (x) {
+      x.classList.toggle("active", x.dataset.net === "wifi");
+    });
+  }
+  const sp = +(qs.get("speed") || 0);
+  if (sp) speed = sp;
+
+  const t0 = +(qs.get("t0") || 0);
+  if (t0 > 0) {
+    const stepMin = 0.25;
+    for (let t = 0; t < t0; t += stepMin) step(stepMin);
+  }
+  if (qs.get("paused") === "1") running = false;
+
+  resize();
+  updateHud();
+  syncPlayBtn();
+  raf = requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

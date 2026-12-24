@@ -1,0 +1,199 @@
+# Smart WMS 5G — tham số kho (phase S0)
+# Mỗi tham số có: value / range / source / confidence.
+# confidence: do được | chuẩn | giả định
+
+meta:
+  version: "0.1.0"
+  note: "Toàn bộ số liệu là giả định mô phỏng có ghi nguồn; không phải số đo thực địa."
+
+sim:
+  day_minutes: 720          # 08:00 → 20:00
+  start_clock: "08:00"
+  tick_minutes: 5           # chu kỳ quyết định / dự báo
+  telemetry_period_s: 1     # RÀNG BUỘC: telemetry 1 s/lần (tuổi dữ liệu mục tiêu ≤ 1 s)
+  stale_after_s: 2.0        # tuổi dữ liệu > 2 s ⇒ cờ dữ liệu cũ (dữ liệu 1 s đến trễ tối đa 1 nhịp)
+  hard_buffer_factor: 10.0  # đệm vật lý = buffer × hệ số; nghẽn báo ở buffer mềm
+  service_sigma: 0.30       # LogNormal: đuôi thời gian phục vụ
+  horizons_min: [10, 15, 20, 30, 60]   # quét độ nhạy; 15/30/60 là chân trời hiển thị vận hành
+
+orders:
+  base_per_hour:
+    value: 150
+    range: [100, 260]
+    source: "Giả định tải ngày thường; sẽ hiệu chỉnh bằng log kho"
+    confidence: giả định
+  seasonality_amplitude:
+    value: 0.10
+    range: [0, 0.25]
+    source: "Biến thiên trong ca; giả định"
+    confidence: giả định
+  peak_windows_min: [[180, 240], [600, 660]]   # 11:00–12:00, 18:00–19:00 (flash sale)
+  peak_ramp_min: 20                             # lên/xuống đỉnh từ từ, không bước nhảy
+  scenarios:
+    "normal":
+      peak_multiplier: 1.6
+      description: "Ngày thường — đỉnh 1,6× tải nền"
+    "11.11":
+      peak_multiplier: 4.5
+      description: "Cao điểm 11.11 — đỉnh 4,5× tải nền"
+
+zones:
+  - id: receiving
+    name: Nhận hàng
+    skill: handling
+    staff: 6
+    min_staff: 3
+    stations: 2
+    buffer_per_station: 6
+    units_per_staff_hour:
+      value: 180
+      range: [140, 220]
+      source: "Benchmark kiện/giờ + giả định"
+      confidence: giả định
+
+  - id: putaway
+    name: Cất hàng
+    skill: handling
+    staff: 8
+    min_staff: 4
+    stations: 3
+    buffer_per_station: 6
+    units_per_staff_hour:
+      value: 120
+      range: [90, 150]
+      source: "Benchmark kiện/giờ + giả định"
+      confidence: giả định
+
+  - id: picking
+    name: Lấy hàng
+    skill: order
+    staff: 14
+    min_staff: 8
+    stations: 4
+    buffer_per_station: 6
+    units_per_staff_hour:
+      value: 44
+      range: [33, 60]
+      source: "82 giây/đơn (time-study tham khảo) ⇒ ~44 dòng/giờ"
+      confidence: giả định
+
+  - id: packing
+    name: Đóng gói & phân loại
+    skill: order
+    staff: 10
+    min_staff: 6
+    stations: 3
+    buffer_per_station: 6
+    units_per_staff_hour:
+      value: 60
+      range: [45, 80]
+      source: "Benchmark đóng gói TMĐT + giả định"
+      confidence: giả định
+
+  - id: shipping
+    name: Xuất hàng
+    skill: handling
+    staff: 7
+    min_staff: 3
+    stations: 2
+    buffer_per_station: 6
+    units_per_staff_hour:
+      value: 120
+      range: [90, 160]
+      source: "Benchmark bốc xếp + giả định"
+      confidence: giả định
+
+staff_pool:
+  total: 45
+  flexible: 6
+
+# Thời gian đi bộ giữa hai khu (phút). Hàng = từ, cột = đến.
+walk_matrix_min:
+  receiving: {receiving: 0, putaway: 3, picking: 5, packing: 7, shipping: 9}
+  putaway:   {receiving: 3, putaway: 0, picking: 3, packing: 5, shipping: 7}
+  picking:   {receiving: 5, putaway: 3, picking: 0, packing: 3, shipping: 5}
+  packing:   {receiving: 7, putaway: 5, picking: 3, packing: 0, shipping: 3}
+  shipping:  {receiving: 9, putaway: 7, picking: 5, packing: 3, shipping: 0}
+
+# ---------------------------------------------------------------------------
+# Hạ tầng IoT cho bài toán băng thông (S2 mô phỏng theo từng giây)
+# Giả định rõ: 5 cụm × 5 IP camera, mỗi camera 4 Mbps chiều lên (H.265 4MP),
+# AI suy luận tại MEC; AGV có telemetry điều khiển + video; 1 s/lần cập nhật.
+# Đổi camera_mbps lên 8 (4K) → dùng khối sensitivity trong traffic_budget.json.
+# ---------------------------------------------------------------------------
+traffic:
+  clusters:
+    value: 5
+    range: [1, 10]
+    source: "Giả định: 5 cụm camera theo khu vực kho (khớp 5 khu của mô hình)"
+    confidence: giả định
+  cameras_per_cluster:
+    value: 5
+    range: [1, 10]
+    source: "Giả định: 5 IP camera mỗi cụm"
+    confidence: giả định
+  camera_mbps:
+    value: 4.0
+    range: [2.0, 8.0]
+    source: "Giả định IP camera H.265 4MP ~4 Mbps chiều lên; độ phân giải cao hơn dùng cận trên 8 Mbps"
+    confidence: giả định
+  camera_overhead_factor:
+    value: 1.10
+    range: [1.05, 1.20]
+    source: "Giả định overhead đóng gói/tham gia RTP/RTSP/QUIC +10%"
+    confidence: giả định
+  agv_count:
+    value: 8
+    range: [1, 20]
+    source: "Giả định 8 AGV hoạt động đồng thời trong kho"
+    confidence: giả định
+  agv_ctrl_mbps:
+    value: 0.2
+    range: [0.05, 1.0]
+    source: "Giả định telemetry + lệnh điều khiển AGV 0,2 Mbps/xe"
+    confidence: giả định
+  agv_video_mbps:
+    value: 2.0
+    range: [0.0, 4.0]
+    source: "Giả định luồng video quan sát/tránh vật cản trên AGV 2 Mbps/xe"
+    confidence: giả định
+  ai_metadata_mbps_per_camera:
+    value: 0.1
+    range: [0.02, 0.5]
+    source: "Giả định metadata/sự kiện AI gửi lên MEC 0,1 Mbps/camera (AI chạy tại biên)"
+    confidence: giả định
+  zone_telemetry_mbps_per_cluster:
+    value: 0.02
+    range: [0.005, 0.1]
+    source: "Giả định telemetry trạng thái khu 1 s/lần, gói nhỏ"
+    confidence: giả định
+  other_endpoints:
+    value: 100
+    range: [50, 200]
+    source: "Giả định 100 PDA/máy quét/cảm biến khác"
+    confidence: giả định
+  other_mbps:
+    value: 0.05
+    range: [0.01, 0.2]
+    source: "Giả định 0,05 Mbps/thiết bị (telemetry + thao tác)"
+    confidence: giả định
+  design_headroom_factor:
+    value: 1.25
+    range: [1.1, 1.5]
+    source: "Giả định dự phòng 25% cho burst, báo gói và tăng trưởng"
+    confidence: giả định
+  freshness_target_s:
+    value: 1.0
+    range: [0.5, 2.0]
+    source: "RÀNG BUỘC ĐỀ BÀI: tuổi dữ liệu mục tiêu ≤ 1 s"
+    confidence: giả định
+  video_deadline_s:
+    value: 1.0
+    range: [0.5, 2.0]
+    source: "Giả định video trực tiếp phải tới trong 1 s, quá hạn thì coi như bỏ"
+    confidence: giả định
+  high_res_camera_mbps:
+    value: 8.0
+    range: [6.0, 16.0]
+    source: "Kịch bản độ phân giải cao (4K/8MP + AI) dùng để kiểm tra biên"
+    confidence: giả định
