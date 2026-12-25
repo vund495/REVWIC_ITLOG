@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Báo cáo thuyết minh · Smart WMS 5G — Nguyễn Duy Vũ</title>
+<meta name="description" content="Kịch bản thuyết minh 1:55 cho các mục 4, 5, 7 trong đề xuất Smart WMS 5G của Nguyễn Duy Vũ.">
+<meta name="theme-color" content="#0A1E4A">
+<meta name="color-scheme" content="light">
+<link rel="icon" type="image/svg+xml" href="../static/brand/favicon.svg">
+<link rel="icon" type="image/png" href="../static/brand/favicon.png">
+<style>
+@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-display:swap;font-weight:400;src:url('../static/fonts/be-vietnam-pro-vietnamese-400-normal.woff2') format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-display:swap;font-weight:400;src:url('../static/fonts/be-vietnam-pro-latin-400-normal.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-display:swap;font-weight:500;src:url('../static/fonts/be-vietnam-pro-vietnamese-500-normal.woff2') format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-display:swap;font-weight:500;src:url('../static/fonts/be-vietnam-pro-latin-500-normal.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-display:swap;font-weight:600;src:url('../static/fonts/be-vietnam-pro-vietnamese-600-normal.woff2') format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-display:swap;font-weight:600;src:url('../static/fonts/be-vietnam-pro-latin-600-normal.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-display:swap;font-weight:700;src:url('../static/fonts/be-vietnam-pro-vietnamese-700-normal.woff2') format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-display:swap;font-weight:700;src:url('../static/fonts/be-vietnam-pro-latin-700-normal.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-display:swap;font-weight:800;src:url('../static/fonts/be-vietnam-pro-vietnamese-800-normal.woff2') format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-display:swap;font-weight:800;src:url('../static/fonts/be-vietnam-pro-latin-800-normal.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
+:root{
+  --navy:#0A1E4A;
+  --navy2:#0E2760;
+  --blue:#1D5BFF;
+  --blue2:#2F7FFF;
+  --cyan:#22C3E6;
+  --bg:#F4F7FC;
+  --line:#DCE3EF;
+  --muted:#4A5878;
+  --ink:#162445;
+  --ok:#15803D;
+  --warn:#C2410C;
+  --script-size:22px;
+  --bar-h:72px;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  color:var(--ink);
+  background:
+    radial-gradient(1000px 460px at 92% -80px, rgba(34,195,230,.12), transparent 62%),
+    radial-gradient(900px 420px at -5% 22%, rgba(29,91,255,.06), transparent 62%),
+    var(--bg);
+  font-family:'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',sans-serif;
+  font-size:14px;
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+button{font:inherit}
+a{color:var(--blue)}
+button:focus-visible,a:focus-visible,summary:focus-visible{
+  outline:3px solid rgba(29,91,255,.35);
+  outline-offset:2px;
+}
+
+/* ------------------------------ Hero ------------------------------ */
+.hero{
+  position:relative;
+  overflow:hidden;
+  color:#fff;
+  background:
+    radial-gradient(900px 380px at 88% -20%, rgba(34,195,230,.32), transparent 62%),
+    radial-gradient(760px 340px at 2% 118%, rgba(29,91,255,.44), transparent 66%),
+    linear-gradient(120deg,#071535 0%,#0A1E4A 48%,#0E2760 100%);
+  border-bottom:1px solid rgba(201,214,238,.18);
+}
+.hero::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background-image:
+    linear-gradient(rgba(201,214,238,.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(201,214,238,.07) 1px, transparent 1px);
+  background-size:42px 42px;
+  -webkit-mask-image:linear-gradient(90deg, transparent 0%, #000 45%, #000 100%);
+  mask-image:linear-gradient(90deg, transparent 0%, #000 45%, #000 100%);
+}
+.hero::after{
+  content:"";
+  position:absolute;
+  width:340px;
+  height:340px;
+  right:-130px;
+  top:-160px;
+  border-radius:50%;
+  border:1px solid rgba(34,195,230,.28);
+  box-shadow:0 0 0 38px rgba(34,195,230,.055),0 0 0 78px rgba(34,195,230,.035),0 0 0 122px rgba(34,195,230,.02);
+  pointer-events:none;
+}
+.hero-inner{
+  position:relative;
+  z-index:1;
+  max-width:1180px;
+  margin:0 auto;
+  padding:26px 24px 28px;
+  display:grid;
+  grid-template-columns:minmax(0,1.55fr) minmax(300px,.78fr);
+  gap:30px;
+  align-items:center;
+}
+.hero-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.hero-logo{height:46px;width:auto;display:block;filter:drop-shadow(0 8px 20px rgba(34,195,230,.22))}
+.hero-divider{width:1px;height:34px;background:linear-gradient(180deg,transparent,rgba(201,214,238,.42),transparent)}
+.hero-kicker{font-size:10.5px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:#9FE7F7;line-height:1.55}
+.hero-kicker span{display:block;color:#C9D6EE;font-weight:600;letter-spacing:.03em;text-transform:none;font-size:11.5px}
+.hero h1{
+  margin:0 0 11px;
+  padding:0;
+  font-size:clamp(30px,3.35vw,45px);
+  font-weight:800;
+  line-height:1.08;
+  letter-spacing:-.03em;
+  color:#fff;
+}
+.hero h1 span{color:#9FE7F7}
+.hero-desc{margin:0;max-width:680px;color:#C9D6EE;font-size:14px;line-height:1.65}
+.hero-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.hero-tag{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  padding:6px 11px;
+  border-radius:999px;
+  background:rgba(255,255,255,.07);
+  border:1px solid rgba(201,214,238,.16);
+  font-size:11.5px;
+  font-weight:600;
+  color:#DCE7FF;
+  white-space:nowrap;
+}
+.hero-tag i{width:6px;height:6px;border-radius:50%;background:var(--cyan);box-shadow:0 0 0 3px rgba(34,195,230,.18);display:inline-block;flex:none}
+.brief{
+  background:rgba(7,21,53,.56);
+  border:1px solid rgba(201,214,238,.18);
+  border-radius:20px;
+  padding:16px 17px 15px;
+  -webkit-backdrop-filter:blur(6px);
+  backdrop-filter:blur(6px);
+  box-shadow:0 18px 44px rgba(2,8,24,.22);
+}
+.brief-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px}
+.brief-label{font-size:10px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:#9FE7F7}
+.brief-range{font-size:10px;font-weight:700;color:#C9D6EE;border:1px solid rgba(201,214,238,.2);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.brief-time{font-size:44px;font-weight:800;line-height:1;letter-spacing:-.04em;color:#fff;font-variant-numeric:tabular-nums}
+.brief-sub{margin-top:6px;font-size:11.5px;color:#C9D6EE;line-height:1.5}
+.brief-bar{display:flex;gap:3px;height:8px;margin:13px 0 9px;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.08)}
+.brief-bar i{display:block;height:100%;border-radius:999px}
+.brief-legend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:9.5px;line-height:1.45;color:#9FB3D9}
+.brief-legend b{color:#E8F0FF;font-weight:700;font-variant-numeric:tabular-nums}
+.brief-note{margin-top:11px;padding-top:10px;border-top:1px solid rgba(201,214,238,.13);font-size:10.5px;line-height:1.55;color:#9FB3D9}
+.brief-note b{color:#DCE7FF;font-weight:700}
+
+/* ------------------------------ Sticky control bar ------------------------------ */
+.timeline-bar{
+  position:sticky;
+  top:0;
+  z-index:60;
+  background:rgba(255,255,255,.95);
+  border-bottom:1px solid var(--line);
+  box-shadow:0 8px 24px rgba(10,30,74,.065);
+  -webkit-backdrop-filter:blur(10px);
+  backdrop-filter:blur(10px);
+}
+.timeline-inner{
+  max-width:1180px;
+  margin:0 auto;
+  padding:9px 24px;
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  gap:12px;
+  align-items:center;
+}
+.rec-group{display:flex;align-items:center;gap:7px;min-width:0}
+.rec-dot{width:8px;height:8px;border-radius:50%;background:#9AA8C2;flex:none;transition:background .15s ease,box-shadow .15s ease}
+.rec-dot.is-running{background:#16A34A;box-shadow:0 0 0 4px rgba(22,163,74,.15)}
+.rec-time{font-size:18px;font-weight:800;color:var(--navy);letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1}
+.rec-time.is-over{color:var(--warn)}
+.rec-total{font-size:11px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rec-status{font-size:10px;font-weight:700;color:var(--muted);white-space:nowrap;margin-left:1px}
+.rec-status.is-over{color:var(--warn)}
+.rec-actions{display:flex;gap:5px;margin-left:4px}
+.btn{
+  border:1px solid transparent;
+  border-radius:10px;
+  padding:7px 10px;
+  font-size:11.5px;
+  font-weight:700;
+  line-height:1.2;
+  cursor:pointer;
+  white-space:nowrap;
+  transition:background .15s ease,border-color .15s ease,color .15s ease,transform .1s ease;
+}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--blue);color:#fff;box-shadow:0 6px 14px rgba(29,91,255,.24)}
+.btn-primary:hover{background:#164FE0}
+.btn-ghost{background:#fff;border-color:var(--line);color:var(--navy)}
+.btn-ghost:hover{border-color:#B9C9E8;background:#F7FAFF}
+.btn-small{padding:5px 8px;font-size:10.5px;background:#fff;border-color:var(--line);color:var(--navy)}
+.btn-small:hover{border-color:#B9C9E8;background:#F7FAFF}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.seg-nav{display:flex;gap:6px;min-width:0;overflow-x:auto;padding:1px 1px 2px;scrollbar-width:thin}
+.seg-pill{
+  flex:1 1 0;
+  min-width:108px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:6px 9px;
+  border:1px solid var(--line);
+  border-radius:11px;
+  background:#fff;
+  color:var(--navy);
+  text-align:left;
+  cursor:pointer;
+  transition:background .15s ease,border-color .15s ease,box-shadow .15s ease,opacity .15s ease;
+}
+.seg-pill:hover{border-color:#B9C9E8;background:#F7FAFF}
+.seg-pill.is-done{background:#F1F6FF;border-color:#D5E1FA}
+.seg-pill.is-active{background:linear-gradient(120deg,#0A1E4A,#12356E);border-color:#0A1E4A;box-shadow:0 6px 14px rgba(10,30,74,.2)}
+.seg-dot{width:7px;height:7px;border-radius:50%;flex:none}
+.seg-pill-text{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+.seg-pill-text b{font-size:10.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg-pill-text small{font-size:9.5px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.seg-pill.is-active .seg-pill-text b{color:#fff}
+.seg-pill.is-active .seg-pill-text small{color:#C9D6EE}
+.font-group{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.font-label{font-size:10px;font-weight:700;color:var(--muted);margin-right:1px}
+.timer-track{height:3px;background:#E8EEF8;overflow:hidden}
+.timer-track span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--cyan));transition:width .2s linear,background .2s ease}
+.timeline-bar.is-over .timer-track span{background:linear-gradient(90deg,#F97316,#C2410C)}
+.timeline-bar.is-over .rec-dot.is-running{background:#F97316;box-shadow:0 0 0 4px rgba(249,115,22,.15)}
+
+/* ------------------------------ Main layout ------------------------------ */
+.wrap{max-width:1180px;margin:0 auto;padding:26px 24px 54px}
+.section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin:0 0 14px;flex-wrap:wrap}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:var(--blue);margin-bottom:4px}
+.section-head h2{margin:0;font-size:clamp(21px,2.2vw,27px);font-weight:800;color:var(--navy);letter-spacing:-.025em;line-height:1.2}
+.section-head p{margin:0;max-width:580px;font-size:12.5px;line-height:1.6;color:var(--muted)}
+.section-head p b{color:var(--navy);font-weight:700}
+
+/* ------------------------------ Metrics ------------------------------ */
+.metric-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.metric{
+  position:relative;
+  overflow:hidden;
+  min-width:0;
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:17px;
+  padding:17px 15px 14px;
+  box-shadow:0 9px 24px rgba(10,30,74,.045);
+}
+.metric::before{content:"";position:absolute;left:0;top:0;right:0;height:4px;background:var(--accent,var(--blue))}
+.metric.m-blue{--accent:var(--blue)}
+.metric.m-cyan{--accent:var(--cyan)}
+.metric.m-navy{--accent:var(--navy)}
+.metric.m-orange{--accent:#F97316}
+.metric-label{font-size:10.5px;font-weight:700;line-height:1.4;color:var(--muted);min-height:30px}
+.metric-value{
+  display:flex;
+  align-items:baseline;
+  flex-wrap:wrap;
+  gap:5px;
+  margin-top:3px;
+  color:var(--navy);
+  font-size:clamp(25px,2.25vw,31px);
+  font-weight:800;
+  letter-spacing:-.035em;
+  line-height:1.05;
+  font-variant-numeric:tabular-nums;
+}
+.metric-value.is-word{font-size:clamp(23px,2.05vw,28px);letter-spacing:-.02em}
+.metric-unit{font-size:11.5px;font-weight:700;color:var(--muted);letter-spacing:0}
+.metric-unit.ok{color:var(--ok)}
+.metric-sub{margin-top:8px;font-size:11px;line-height:1.55;color:var(--muted)}
+.metric-foot{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.metric-tag{
+  display:inline-flex;
+  align-items:center;
+  border-radius:999px;
+  padding:3px 7px;
+  font-size:9px;
+  font-weight:800;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+  border:1px solid transparent;
+  line-height:1.35;
+  white-space:nowrap;
+}
+.metric-tag.calc{background:#F1F5FB;border-color:#DCE3EF;color:var(--muted)}
+.metric-tag.design{background:#EAF9FD;border-color:#BAEAF5;color:#0A7A92}
+.metric-tag.sim{background:#FFF3E8;border-color:#FED7AA;color:#9A3412}
+.metric-tag.target{background:#EEF4FF;border-color:#C7D9FF;color:#1D4ED8}
+
+/* ------------------------------ Notice ------------------------------ */
+.notice{
+  margin-top:13px;
+  display:grid;
+  grid-template-columns:154px minmax(0,1fr);
+  gap:14px;
+  align-items:start;
+  padding:15px 17px;
+  border-radius:18px;
+  background:linear-gradient(120deg,#FFF8F1,#FFFDF9);
+  border:1px solid #FDE2C8;
+}
+.notice-head{padding-top:1px}
+.notice-kicker{font-size:9.5px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:#9A3412;line-height:1.45}
+.notice-title{margin-top:3px;font-size:13px;font-weight:800;color:#7C2D12;line-height:1.4}
+.notice-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 18px}
+.notice-item{display:grid;grid-template-columns:25px minmax(0,1fr);gap:8px;align-items:start}
+.notice-num{
+  width:25px;
+  height:25px;
+  border-radius:8px;
+  background:#FFF0E1;
+  border:1px solid #FED7AA;
+  color:#C2410C;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:9.5px;
+  font-weight:800;
+  font-variant-numeric:tabular-nums;
+  line-height:1;
+}
+.notice-item p{margin:0;font-size:11.5px;line-height:1.55;color:#6B3415}
+.notice-item b{color:#7C2D12;font-weight:700}
+
+/* ------------------------------ Script cards ------------------------------ */
+.script-list{margin-top:4px}
+.script-card{
+  margin-top:15px;
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:22px;
+  box-shadow:0 12px 32px rgba(10,30,74,.055);
+  overflow:hidden;
+  scroll-margin-top:94px;
+  transition:border-color .2s ease,box-shadow .2s ease;
+}
+.script-card.is-current{
+  border-color:rgba(29,91,255,.42);
+  box-shadow:0 16px 38px rgba(29,91,255,.10);
+}
+.seg-head{
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  gap:13px;
+  align-items:center;
+  padding:14px 22px 13px;
+  border-bottom:1px solid #E9EEF7;
+  background:linear-gradient(180deg,#FAFCFF,#fff);
+}
+.seg-num{
+  width:43px;
+  height:43px;
+  border-radius:13px;
+  background:var(--navy);
+  color:#fff;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:13px;
+  font-weight:800;
+  letter-spacing:.04em;
+  font-variant-numeric:tabular-nums;
+  transition:background .2s ease;
+}
+.script-card.is-current .seg-num{background:linear-gradient(135deg,var(--blue),var(--cyan))}
+.seg-kicker{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--blue);line-height:1.35;margin-bottom:2px}
+.seg-title h3{margin:0;font-size:17px;font-weight:800;line-height:1.3;letter-spacing:-.015em;color:var(--navy)}
+.seg-time{text-align:right;white-space:nowrap}
+.seg-time b{display:block;font-size:13.5px;font-weight:800;line-height:1.3;color:var(--navy);font-variant-numeric:tabular-nums}
+.seg-time span{display:block;font-size:10.5px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.seg-body{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 264px;
+  gap:24px;
+  align-items:start;
+  padding:20px 22px 18px;
+}
+.script{
+  margin:0;
+  max-width:74ch;
+  font-size:var(--script-size,22px);
+  font-weight:500;
+  line-height:1.68;
+  letter-spacing:-.003em;
+  color:#14213F;
+}
+.script strong{
+  font-weight:800;
+  color:var(--navy);
+  background:linear-gradient(transparent 63%, rgba(34,195,230,.25) 63%);
+  padding:0 1px;
+  border-radius:2px;
+}
+.script strong.warn{
+  color:#9A3412;
+  background:linear-gradient(transparent 60%, rgba(249,115,22,.20) 60%);
+}
+.cue-col{
+  display:flex;
+  flex-direction:column;
+  gap:13px;
+  padding-left:17px;
+  border-left:2px solid #E8EEF8;
+  min-width:0;
+}
+.cue-label{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  margin-bottom:5px;
+  font-size:9.5px;
+  font-weight:800;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:var(--blue);
+  line-height:1.35;
+}
+.cue-label::before{content:"";width:6px;height:6px;border-radius:2px;background:var(--cyan);flex:none}
+.cue-text{margin:0;font-size:12px;line-height:1.58;color:#2D3A58;font-weight:500}
+.cue-text b{color:var(--navy);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{
+  display:inline-flex;
+  align-items:center;
+  padding:4px 8px;
+  border-radius:999px;
+  background:#F4F7FC;
+  border:1px solid #DCE3EF;
+  color:var(--navy);
+  font-size:10.5px;
+  font-weight:700;
+  line-height:1.35;
+  white-space:nowrap;
+}
+.chip.hot{background:#FFF7ED;border-color:#FED7AA;color:#9A3412}
+.chip.blue{background:#EEF4FF;border-color:#C7D9FF;color:#1D4ED8}
+
+/* ------------------------------ Details ------------------------------ */
+details.more{border-top:1px solid #E9EEF7;background:#FAFCFF}
+details.more summary{
+  list-style:none;
+  cursor:pointer;
+  padding:11px 22px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  font-size:11.5px;
+  font-weight:700;
+  color:var(--muted);
+  user-select:none;
+}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary::after{
+  content:"Mở chi tiết";
+  padding:3px 9px;
+  border-radius:999px;
+  background:#EEF4FF;
+  border:1px solid #C7D9FF;
+  color:#1D4ED8;
+  font-size:10px;
+  font-weight:700;
+  white-space:nowrap;
+}
+details.more[open] summary::after{content:"Thu gọn"}
+details.more summary:hover{color:var(--navy)}
+.detail-body{padding:0 22px 18px}
+.detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.detail-item{
+  background:#fff;
+  border:1px solid #E6ECF6;
+  border-radius:12px;
+  padding:10px 12px;
+  font-size:11.5px;
+  line-height:1.62;
+  color:#34415E;
+}
+.detail-item.full{grid-column:1/-1}
+.detail-item strong{color:var(--navy);font-weight:700}
+.detail-item .warn{color:#9A3412;font-weight:700}
+.detail-item code{
+  font-family:'Be Vietnam Pro',ui-monospace,monospace;
+  font-size:10.5px;
+  font-weight:600;
+  color:#1E3A8A;
+  background:#EEF2F9;
+  border-radius:5px;
+  padding:1px 5px;
+  white-space:nowrap;
+}
+
+/* ------------------------------ Footer ------------------------------ */
+.page-footer{
+  margin-top:24px;
+  padding-top:15px;
+  border-top:1px solid var(--line);
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  font-size:11px;
+  line-height:1.65;
+  color:var(--muted);
+}
+.page-footer b{color:var(--navy);font-weight:700}
+.page-footer a{font-weight:600;text-decoration:none;border-bottom:1px solid rgba(29,91,255,.28)}
+.page-footer a:hover{border-bottom-color:var(--blue)}
+.footer-note{color:#5E6B87}
+
+/* ------------------------------ Responsive ------------------------------ */
+@media (max-width:1160px){
+  .timeline-inner{grid-template-columns:1fr auto;gap:8px 12px}
+  .rec-group{order:1}
+  .font-group{order:2}
+  .seg-nav{order:3;grid-column:1/-1}
+  .seg-pill{min-width:120px}
+  .script-card{scroll-margin-top:126px}
+}
+@media (max-width:1040px){
+  .hero-inner{grid-template-columns:1fr;gap:20px}
+  .brief{max-width:560px}
+  .metric-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .metric-label{min-height:0}
+  .notice{grid-template-columns:1fr;gap:10px}
+  .notice-grid{gap:10px 16px}
+}
+@media (max-width:900px){
+  .seg-body{grid-template-columns:1fr;gap:14px}
+  .cue-col{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    gap:12px;
+    padding-left:0;
+    padding-top:13px;
+    border-left:none;
+    border-top:1px solid #E8EEF8;
+  }
+  .detail-grid{grid-template-columns:1fr}
+  .detail-item.full{grid-column:auto}
+}
+@media (max-width:760px){
+  .hero-inner{padding:22px 18px 24px}
+  .hero-logo{height:40px}
+  .hero-divider{display:none}
+  .wrap{padding:22px 18px 44px}
+  .timeline-inner{padding:8px 18px}
+  .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .notice-grid{grid-template-columns:1fr}
+  .seg-head{padding:13px 17px 12px}
+  .seg-body{padding:17px 17px 16px}
+  details.more summary{padding:10px 17px}
+  .detail-body{padding:0 17px 16px}
+  .script{font-size:clamp(19px,5.1vw,22px);line-height:1.64}
+  .cue-col{grid-template-columns:1fr}
+  .rec-status{display:none}
+}
+@media (max-width:540px){
+  .timeline-inner{grid-template-columns:1fr}
+  .rec-group{justify-content:flex-start;flex-wrap:wrap;order:1}
+  .font-group{order:2;justify-content:flex-start}
+  .seg-nav{order:3;grid-column:auto}
+  .script-card{scroll-margin-top:178px}
+  .metric-grid{grid-template-columns:1fr}
+  .metric-label{min-height:0}
+  .metric-sub{min-height:0}
+  .seg-head{grid-template-columns:auto minmax(0,1fr)}
+  .seg-time{grid-column:1/-1;display:flex;align-items:baseline;gap:8px;text-align:left;margin-top:-2px}
+  .seg-time b,.seg-time span{display:inline}
+  .seg-title h3{font-size:16px}
+  .hero-tags{gap:6px}
+  .hero-tag{font-size:10.5px;padding:5px 9px}
+  .brief-time{font-size:38px}
+}
+
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{transition:none !important}
+}
+
+/* ------------------------------ Print ------------------------------ */
+@media print{
+  @page{size:A4;margin:10mm}
+  html,body{background:#fff !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .timeline-bar,details.more{display:none !important}
+  .hero{border-radius:0;border-bottom:none}
+  .hero-inner{max-width:none;padding:13px 16px 14px;grid-template-columns:1.55fr .8fr;gap:16px}
+  .hero::before,.hero::after{display:none}
+  .hero-logo{height:32px}
+  .hero h1{font-size:21pt;margin-bottom:6px}
+  .hero-desc{font-size:8.5pt;line-height:1.5}
+  .hero-tag{font-size:7.5pt;padding:3px 7px}
+  .hero-tags{margin-top:9px}
+  .brief{padding:9px 11px;border-radius:11px;box-shadow:none}
+  .brief-time{font-size:25pt}
+  .brief-sub{font-size:7.5pt}
+  .brief-note{display:none}
+  .brief-legend{font-size:7pt}
+  .brief-bar{margin:7px 0 5px;height:5px}
+  .wrap{max-width:none;padding:10px 0 0}
+  .section-head{margin-bottom:7px}
+  .section-head h2{font-size:14pt}
+  .section-head p{font-size:7.5pt;max-width:65%}
+  .kicker{font-size:7pt}
+  .metric-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+  .metric{padding:8px 8px 7px;border-radius:9px;box-shadow:none;break-inside:avoid}
+  .metric::before{height:2px}
+  .metric-label{font-size:7pt;min-height:0}
+  .metric-value{font-size:14pt;letter-spacing:-.02em}
+  .metric-value.is-word{font-size:13pt}
+  .metric-unit{font-size:7pt}
+  .metric-sub{font-size:6.8pt;line-height:1.45;margin-top:4px}
+  .metric-foot{margin-top:5px}
+  .metric-tag{font-size:6pt;padding:1px 4px}
+  .notice{margin-top:7px;padding:8px 10px;border-radius:9px;grid-template-columns:100px minmax(0,1fr);gap:8px;break-inside:avoid}
+  .notice-title{font-size:8pt}
+  .notice-kicker{font-size:6.5pt}
+  .notice-grid{gap:5px 10px}
+  .notice-item{grid-template-columns:18px minmax(0,1fr);gap:5px}
+  .notice-num{width:18px;height:18px;border-radius:5px;font-size:6.5pt}
+  .notice-item p{font-size:7pt;line-height:1.45}
+  .script-card{margin-top:8px;border-radius:11px;box-shadow:none;break-inside:avoid;scroll-margin-top:0}
+  .seg-head{padding:7px 11px 7px;gap:8px}
+  .seg-num{width:29px;height:29px;border-radius:8px;font-size:8pt}
+  .seg-kicker{font-size:6.5pt;margin-bottom:0}
+  .seg-title h3{font-size:10.5pt}
+  .seg-time b{font-size:8.5pt}
+  .seg-time span{font-size:7pt}
+  .seg-body{grid-template-columns:minmax(0,1fr) 165px;gap:11px;padding:9px 11px 9px}
+  .script{font-size:11pt !important;line-height:1.5;max-width:none}
+  .cue-col{padding-left:9px;gap:6px;border-left-width:1px}
+  .cue-label{font-size:6.5pt;margin-bottom:2px}
+  .cue-text{font-size:7.4pt;line-height:1.45}
+  .chips{gap:3px}
+  .chip{font-size:6.6pt;padding:2px 5px;white-space:normal}
+  .page-footer{margin-top:9px;padding-top:7px;font-size:7pt;line-height:1.5}
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <div class="hero-main">
+      <div class="hero-top">
+        <img class="hero-logo" src="../static/brand/logo-dark.svg" alt="REV WIC">
+        <span class="hero-divider" aria-hidden="true"></span>
+        <div class="hero-kicker">REV WIC 2026 · WIC-2026<span>Nguyễn Duy Vũ · Smart WMS 5G</span></div>
+      </div>
+      <h1>Báo cáo thuyết minh<br><span>Smart WMS 5G</span></h1>
+      <p class="hero-desc">Kịch bản ngắn gọn cho video 1:30–2:00, tập trung 3 phần core trong đề xuất: kiến trúc 4 lớp, vai trò của 5G và kế hoạch kiểm chứng.</p>
+      <div class="hero-tags">
+        <span class="hero-tag"><i></i>Mục 4 · Kiến trúc &amp; AI</span>
+        <span class="hero-tag"><i></i>Mục 5 · 5G &amp; băng thông</span>
+        <span class="hero-tag"><i></i>Mục 7 · Kiểm chứng 0–90 ngày</span>
+      </div>
+    </div>
+    <aside class="brief" aria-label="Thông số bản ghi">
+      <div class="brief-head">
+        <span class="brief-label">Bản ghi mục tiêu</span>
+        <span class="brief-range">Khung 1:30–2:00</span>
+      </div>
+      <div class="brief-time">01:55</div>
+      <div class="brief-sub">5 đoạn · ~318 từ · nhịp ~165 từ/phút</div>
+      <div class="brief-bar" aria-hidden="true">
+        <i style="width:7.8%;background:#22C3E6"></i>
+        <i style="width:25.2%;background:#2F7FFF"></i>
+        <i style="width:35.7%;background:#1D5BFF"></i>
+        <i style="width:24.3%;background:#22C3E6"></i>
+        <i style="width:7.0%;background:#9FE7F7"></i>
+      </div>
+      <div class="brief-legend">
+        <span>Mở đầu <b>9s</b></span>
+        <span>Kiến trúc <b>29s</b></span>
+        <span>5G <b>41s</b></span>
+        <span>Kiểm chứng <b>28s</b></span>
+        <span>Chốt <b>8s</b></span>
+      </div>
+      <div class="brief-note">Bấm <b>Bắt đầu</b> trên thanh bên dưới để chạy đồng hồ khi quay. Thanh màu cho biết đang ở đoạn nào.</div>
+    </aside>
+  </div>
+</header>
+
+<div class="timeline-bar" id="timelineBar" role="region" aria-label="Điều khiển bản ghi">
+  <div class="timeline-inner">
+    <div class="rec-group">
+      <span class="rec-dot" id="recDot" aria-hidden="true"></span>
+      <span class="rec-time" id="timerDisplay">00:00</span>
+      <span class="rec-total">/ 01:55</span>
+      <span class="rec-status" id="timerStatus">Sẵn sàng</span>
+      <div class="rec-actions">
+        <button class="btn btn-primary" id="timerToggle" type="button">Bắt đầu</button>
+        <button class="btn btn-ghost" id="timerReset" type="button">Đặt lại</button>
+      </div>
+    </div>
+    <nav class="seg-nav" aria-label="Chuyển nhanh đoạn kịch bản">
+      <button class="seg-pill" type="button" data-target="doan-1">
+        <span class="seg-dot" style="background:#22C3E6"></span>
+        <span class="seg-pill-text"><b>Mở đầu</b><small>00:00 · 9s</small></span>
+      </button>
+      <button class="seg-pill" type="button" data-target="doan-2">
+        <span class="seg-dot" style="background:#2F7FFF"></span>
+        <span class="seg-pill-text"><b>Kiến trúc</b><small>00:09 · 29s</small></span>
+      </button>
+      <button class="seg-pill" type="button" data-target="doan-3">
+        <span class="seg-dot" style="background:#1D5BFF"></span>
+        <span class="seg-pill-text"><b>5G &amp; băng thông</b><small>00:38 · 41s</small></span>
+      </button>
+      <button class="seg-pill" type="button" data-target="doan-4">
+        <span class="seg-dot" style="background:#22C3E6"></span>
+        <span class="seg-pill-text"><b>Kiểm chứng</b><small>01:19 · 28s</small></span>
+      </button>
+      <button class="seg-pill" type="button" data-target="doan-5">
+        <span class="seg-dot" style="background:#9FE7F7"></span>
+        <span class="seg-pill-text"><b>Chốt</b><small>01:47 · 8s</small></span>
+      </button>
+    </nav>
+    <div class="font-group" aria-label="Cỡ chữ kịch bản">
+      <span class="font-label">Cỡ chữ</span>
+      <button class="btn btn-small" id="fontDown" type="button" aria-label="Giảm cỡ chữ kịch bản">Nhỏ</button>
+      <button class="btn btn-small" id="fontUp" type="button" aria-label="Tăng cỡ chữ kịch bản">Lớn</button>
+    </div>
+  </div>
+  <div class="timer-track" aria-hidden="true"><span id="timerProgress"></span></div>
+</div>
+
+<main class="wrap">
+  <section aria-labelledby="tom-tat-title">
+    <div class="section-head">
+      <div>
+        <div class="kicker">Tóm tắt nhanh</div>
+        <h2 id="tom-tat-title">5 con số neo cho phần thuyết minh</h2>
+      </div>
+      <p>Chỉ lấy phần core của Vũ: <b>mục 4, 5 và 7</b>. Mỗi số đều gắn nhãn nguồn: tính toán, thiết kế, mô phỏng hay mục tiêu.</p>
+    </div>
+
+    <div class="metric-grid">
+      <article class="metric m-blue">
+        <div class="metric-label">Cầu uplink thiết kế</div>
+        <div class="metric-value">169,0 <span class="metric-unit">Mbps</span></div>
+        <div class="metric-sub">Từ 135,2 Mbps × dự phòng 1,25 lần</div>
+        <div class="metric-foot"><span class="metric-tag calc">Tính toán</span></div>
+      </article>
+      <article class="metric m-cyan">
+        <div class="metric-label">Năng lực 5G SA</div>
+        <div class="metric-value">400 <span class="metric-unit">Mbps</span></div>
+        <div class="metric-sub">Dư 2,4 lần so với 169,0 Mbps</div>
+        <div class="metric-foot"><span class="metric-tag design">Thiết kế</span></div>
+      </article>
+      <article class="metric m-orange">
+        <div class="metric-label">So sánh 5 mạng · seed 7</div>
+        <div class="metric-value is-word">5G SA <span class="metric-unit ok">ĐẠT</span></div>
+        <div class="metric-sub">Chỉ 5G SA đạt; mô phỏng, không phải đo thực địa</div>
+        <div class="metric-foot"><span class="metric-tag sim">Mô phỏng</span></div>
+      </article>
+      <article class="metric m-orange">
+        <div class="metric-label">Dự báo B2 @15′</div>
+        <div class="metric-value">0,808 <span class="metric-unit">MAE</span></div>
+        <div class="metric-sub">F1 0,807 · PR-AUC 0,950 · mô phỏng seed 7</div>
+        <div class="metric-foot"><span class="metric-tag sim">Mô phỏng</span></div>
+      </article>
+      <article class="metric m-navy">
+        <div class="metric-label">Lộ trình kiểm chứng</div>
+        <div class="metric-value">0–90 <span class="metric-unit">ngày</span></div>
+        <div class="metric-sub">0–30 / 31–60 / 61–90 · mục tiêu đo, chưa tuyên bố đạt</div>
+        <div class="metric-foot"><span class="metric-tag target">Mục tiêu</span></div>
+      </article>
+    </div>
+
+    <div class="notice" role="note" aria-label="Các điều bắt buộc nói rõ">
+      <div class="notice-head">
+        <div class="notice-kicker">Bắt buộc nói rõ</div>
+        <div class="notice-title">3 điều không được quên khi quay</div>
+      </div>
+      <div class="notice-grid">
+        <div class="notice-item">
+          <span class="notice-num">01</span>
+          <p><b>Kết quả hiện có là mô phỏng seed 7</b> theo giả định, không phải số đo thực địa.</p>
+        </div>
+        <div class="notice-item">
+          <span class="notice-num">02</span>
+          <p><b>Mô phỏng chưa có RTT</b>; chỉ tính trễ một chiều p95 22 ms. RTT khoảng 44 ms chỉ là ước tính.</p>
+        </div>
+        <div class="notice-item">
+          <span class="notice-num">03</span>
+          <p><b>Các chỉ tiêu 0–90 ngày là mục tiêu đo</b>, chưa tuyên bố đã đạt.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="kich-ban-title" class="script-list">
+    <div class="section-head" style="margin-top:28px">
+      <div>
+        <div class="kicker">Kịch bản thuyết minh</div>
+        <h2 id="kich-ban-title">Đọc theo 5 đoạn · tổng 1:55</h2>
+      </div>
+      <p>Chữ lớn là lời nói. Cột phải là cue và số nhấn. Mở <b>Chi tiết &amp; giới hạn</b> khi cần trả lời câu hỏi.</p>
+    </div>
+
+    <article class="script-card" id="doan-1" data-start="0" data-end="9">
+      <header class="seg-head">
+        <div class="seg-num" aria-hidden="true">01</div>
+        <div class="seg-title">
+          <div class="seg-kicker">Mở đầu</div>
+          <h3>Giới thiệu 3 phần core</h3>
+        </div>
+        <div class="seg-time"><b>00:00–00:09</b><span>9 giây · ~24 từ</span></div>
+      </header>
+      <div class="seg-body">
+        <p class="script">Chào thầy cô và các bạn. Mình là <strong>Nguyễn Duy Vũ</strong>, trình bày ba phần core: <strong>kiến trúc, 5G và kế hoạch kiểm chứng</strong>.</p>
+        <aside class="cue-col" aria-label="Cue đoạn 1">
+          <div>
+            <div class="cue-label">Cue</div>
+            <p class="cue-text">Mở trang bìa đề xuất, nhìn camera, nói chậm và rõ. Chưa cần chiếu hình.</p>
+          </div>
+          <div>
+            <div class="cue-label">Số nhấn</div>
+            <div class="chips">
+              <span class="chip blue">Mục 4 · Kiến trúc</span>
+              <span class="chip blue">Mục 5 · 5G</span>
+              <span class="chip blue">Mục 7 · Kiểm chứng</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </article>
+
+    <article class="script-card" id="doan-2" data-start="9" data-end="38">
+      <header class="seg-head">
+        <div class="seg-num" aria-hidden="true">02</div>
+        <div class="seg-title">
+          <div class="seg-kicker">Mục 4 · Kiến trúc &amp; AI</div>
+          <h3>4 lớp · B2 LightGBM · CP-SAT · dashboard/API</h3>
+        </div>
+        <div class="seg-time"><b>00:09–00:38</b><span>29 giây · ~80 từ</span></div>
+      </header>
+      <div class="seg-body">
+        <p class="script">Mục bốn — <strong>bốn lớp</strong>: thiết bị; <strong>5G SA và MEC nội hạt</strong>; MEC dự báo, tối ưu cùng cloud lưu log; dashboard, API WMS và cảnh báo di động. <strong>B2 LightGBM</strong> học phần dư trên B1, baseline B0/B1, cho <strong>15 phút</strong>. <strong>CP-SAT</strong> đề xuất tối đa <strong>hai người mỗi lượt</strong>, chỉ khi lợi ích <strong>hơn ba lần chi phí</strong>; trưởng ca duyệt, <strong>chạy bóng, chưa tự đổi người</strong>. <strong class="warn">Đây là giả định mô phỏng, không phải đo thực địa.</strong></p>
+        <aside class="cue-col" aria-label="Cue đoạn 2">
+          <div>
+            <div class="cue-label">Cue</div>
+            <p class="cue-text">Chiếu <b>Hình 1 — kiến trúc 4 lớp</b>. Chỉ vào MEC khi nói B2 LightGBM và CP-SAT.</p>
+          </div>
+          <div>
+            <div class="cue-label">Số nhấn</div>
+            <div class="chips">
+              <span class="chip">4 lớp</span>
+              <span class="chip">B2 · 15′</span>
+              <span class="chip">CP-SAT ≤2 người/lượt</span>
+              <span class="chip">Lợi ích &gt;3× chi phí</span>
+              <span class="chip hot">Chạy bóng</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+      <details class="more">
+        <summary>Chi tiết &amp; giới hạn mục 4</summary>
+        <div class="detail-body">
+          <div class="detail-grid">
+            <div class="detail-item">
+              <strong>Mục tiêu:</strong> điều phối nhân lực thời gian thực cho kho 5 khu, 45 nhân sự, chu kỳ 5 phút (08:00–20:00; ngày thường và 11.11/flash sale). Telemetry 1 giây/lần; tuổi dữ liệu mục tiêu ≤1 giây, cờ stale khi &gt;2 giây; cảnh báo sớm mục tiêu ≥12 phút.
+            </div>
+            <div class="detail-item">
+              <strong>4 lớp:</strong> thiết bị (camera IP 4MP H.265, cảm biến/RFID, máy quét, điện thoại trưởng ca, AGV) → 5G SA + slice + MEC nội hạt → MEC dự báo, tối ưu; cloud lưu log, huấn luyện lại → dashboard kho, API WMS, cảnh báo di động.
+            </div>
+            <div class="detail-item">
+              <strong>Dự báo:</strong> B0 giữ nguyên hàng chờ hiện tại; B1 công thức chất lỏng; B2 LightGBM học phần dư trên B1, fallback B1/B0 khi thiếu mô hình hoặc dữ liệu cũ. MEC cập nhật mỗi 5 phút; tỷ lệ tải và xác suất nghẽn chia 4 mức An toàn → Quá tải.
+            </div>
+            <div class="detail-item">
+              <strong>CP-SAT:</strong> ≤2 người/lượt, ≤24 lượt/đợt; chỉ đề xuất khi lợi ích &gt;3× chi phí; trả phương án ≤1 giây. Trưởng ca duyệt/từ chối; giai đoạn đầu chạy bóng, chưa tự động đổi người; phản hồi được ghi nhận.
+            </div>
+            <div class="detail-item">
+              <strong>Dữ liệu &amp; giới hạn:</strong> camera gửi video 4 Mbps về MEC; AI tại MEC sinh metadata ~0,1 Mbps/camera (tổng 2,5 Mbps). Không CV/YOLO/đếm hàng chờ bằng camera: hàng chờ lấy từ WMS/SimPy mỗi 1 giây. Dashboard đọc dữ liệu tính sẵn tại MEC, không cần backend AI riêng.
+            </div>
+            <div class="detail-item">
+              <strong>Giả định:</strong> chủ kho cấp log WMS 4–8 tuần, quy trình duyệt, 2 trưởng ca; nhà mạng cấp SIM/slice 5G SA, MEC, số đo QoS; CNTT mở API WMS. Chưa có thì dùng dữ liệu sinh theo luật và ghi rõ giả định. Mọi số là mô phỏng, không phải đo thực địa.
+            </div>
+          </div>
+        </div>
+      </details>
+    </article>
+
+    <article class="script-card" id="doan-3" data-start="38" data-end="79">
+      <header class="seg-head">
+        <div class="seg-num" aria-hidden="true">03</div>
+        <div class="seg-title">
+          <div class="seg-kicker">Mục 5 · Vai trò 5G &amp; băng thông</div>
+          <h3>169 Mbps cầu UL · 5G SA 400 Mbps · so sánh 5 mạng · RTT</h3>
+        </div>
+        <div class="seg-time"><b>00:38–01:19</b><span>41 giây · ~115 từ</span></div>
+      </header>
+      <div class="seg-body">
+        <p class="script">Vì sao <strong>5G SA</strong>? Mỗi khu <strong>năm camera 4MP H.265</strong>, sau overhead cần <strong>22 Mbps khu, 110 Mbps toàn kho</strong>. Tổng <strong>135,2 Mbps</strong>; dự phòng 1,25 lần thành <strong>169 Mbps</strong> chiều lên, còn 5G SA <strong>400 Mbps dư 2,4 lần</strong>. Mô phỏng seed bảy, <strong class="warn">chỉ là giả định</strong>, <strong>chỉ 5G SA đạt</strong>: on-time 100%, tuổi dữ liệu p95 một giây; 5G NSA, 4G, Wi-Fi 6 và OUTAGE không đạt. Phương án: <strong>5G SA private, hai slice, URLLC riêng 30 Mbps, SLA 99,9%</strong>, có dự phòng. Mô phỏng <strong class="warn">chưa có RTT</strong>: trễ một chiều p95 22 mili giây; RTT khoảng 44 mili giây chỉ là ước tính; <strong>RTT thực địa p95 tối đa 50 mili giây</strong>.</p>
+        <aside class="cue-col" aria-label="Cue đoạn 3">
+          <div>
+            <div class="cue-label">Cue</div>
+            <p class="cue-text">Chiếu bảng ngân sách băng thông → bảng so sánh 5 mạng → dòng RTT. Nhấn mạnh <b>chỉ là mô phỏng seed 7</b>.</p>
+          </div>
+          <div>
+            <div class="cue-label">Số nhấn</div>
+            <div class="chips">
+              <span class="chip">135,2 → 169,0 Mbps</span>
+              <span class="chip">400 Mbps · dư 2,4×</span>
+              <span class="chip hot">Chỉ 5G SA đạt · seed 7</span>
+              <span class="chip">URLLC 30 Mbps · SLA 99,9%</span>
+              <span class="chip hot">RTT chưa mô phỏng</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+      <details class="more">
+        <summary>Chi tiết &amp; giới hạn mục 5</summary>
+        <div class="detail-body">
+          <div class="detail-grid">
+            <div class="detail-item full">
+              <strong>Ngân sách băng thông:</strong> 25 camera (5/khu) × 4 Mbps × 1,10 overhead = 4,4 Mbps/camera → 22 Mbps/khu, 110 Mbps toàn kho. Cộng AGV 8×2 = 16; metadata AI 25×0,1 = 2,5; điều khiển AGV 8×0,2 = 1,6; telemetry 5×0,02 = 0,1; PDA/máy quét/cảm biến 100×0,05 = 5,0 → 135,2 Mbps (video/eMBB 128,5; realtime/URLLC 6,7). Dự phòng 1,25× → 169,0 Mbps; 5G SA 400 Mbps dư 2,4×. Kịch bản 8 Mbps/camera: 245,2 → 306,5 Mbps vẫn dưới 400 Mbps.
+            </div>
+            <div class="detail-item">
+              <strong>Vì sao 4MP H.265:</strong> tiết kiệm ~40–50% bitrate so với H.264 cùng chất lượng; 4MP đủ chi tiết cho ghi hình/phân tích tại MEC, không đội bitrate như 4K; camera AI nhúng vẫn cần luồng 4 Mbps về MEC. Chi tiết: <code>notebooks/colab-smart-wms.ipynb</code> (mục 4).
+            </div>
+            <div class="detail-item">
+              <strong>Phương án &amp; dự phòng:</strong> 5G SA private + MEC nội hạt; 2 slice: URLLC riêng 30 Mbps cho AGV/telemetry (dùng 6,7 Mbps = 22,3%), còn lại eMBB/video; SIM riêng, mã hoá, cách ly slice, SLA 99,9%. Dự phòng Wi-Fi 6/4G, MEC offline, đệm dữ liệu gửi bù; OUTAGE 10 phút mô phỏng mất kết nối hoàn toàn (không mô phỏng cơ chế gửi bù).
+            </div>
+            <div class="detail-item full">
+              <strong>So sánh 5 mạng — mô phỏng seed 7 (giả định, không phải đo thực địa):</strong> 5G SA ĐẠT (video nhận 100%, on-time 100%, trễ video p95 0,022 s, tuổi dữ liệu p95 1,0 s); 5G NSA 120 Mbps (video 88,2%, on-time 88,8%); 4G 20 Mbps (chỉ nhận 10,35% video); Wi-Fi 6 150/8 Mbps (mất gói cụm Gilbert–Elliott, tuổi dữ liệu p95 12 s, max 73 s, on-time 91,8%); OUTAGE 10 phút (tuổi dữ liệu max 601 s dù năng lực TB 394,4 Mbps). 4G/Wi-Fi 6 chỉ làm dự phòng; GPON/Metro là backhaul có dây, không thay thế 5G SA.
+            </div>
+            <div class="detail-item">
+              <strong>Giới hạn mô hình:</strong> Wi-Fi qua GPON/Metro công cộng và roaming AGV/scanner trong kho kệ thép là giả định bối cảnh, không phải kết quả mô phỏng. S2 chỉ ghi cờ <code>radio.mobility=true</code> cho 5 profile, mô phỏng burst loss + tụt năng lực Wi-Fi 6; không mô hình hoá handover/roaming hay che chắn kệ thép.
+            </div>
+            <div class="detail-item">
+              <strong>RTT &amp; chỉ tiêu thực địa:</strong> mô phỏng chỉ tính trễ một chiều 5G SA p50 4 ms, p95 22 ms (sự kiện p95 22,1 ms), <span class="warn">chưa có RTT</span>. RTT ≈44 ms chỉ là ước tính 2× một chiều theo giả định đối xứng, không tuyên bố là kết quả mô phỏng. Chỉ tiêu đo: RTT p95 ≤50 ms (theo SLA), jitter ≤5 ms, mất gói ≤0,1%, uplink ≥169 Mbps (thiết kế ~200 Mbps; 5G SA 400 Mbps).
+            </div>
+          </div>
+        </div>
+      </details>
+    </article>
+
+    <article class="script-card" id="doan-4" data-start="79" data-end="107">
+      <header class="seg-head">
+        <div class="seg-num" aria-hidden="true">04</div>
+        <div class="seg-title">
+          <div class="seg-kicker">Mục 7 · Kế hoạch kiểm chứng</div>
+          <h3>3 giai đoạn: 0–30 · 31–60 · 61–90 ngày</h3>
+        </div>
+        <div class="seg-time"><b>01:19–01:47</b><span>28 giây · ~78 từ</span></div>
+      </header>
+      <div class="seg-body">
+        <p class="script">Mục bảy — kiểm chứng <strong>ba giai đoạn</strong>. <strong>0–30 ngày</strong>: thu log WMS, telemetry 1 giây, đo baseline, RTT thực địa; tuổi dữ liệu p95 tối đa 1 giây, MAE tối đa 20%. <strong>31–60 ngày</strong>: chạy shadow, so B0/B1/B2; cảnh báo sớm từ 12 phút, phát hiện từ 80%, F1 từ 0,80. <strong>61–90 ngày</strong>: pilot 1–2 khu, A/B theo ca, giảm chờ ít nhất 10%, không tăng nhân sự. <strong class="warn">Đây là mục tiêu đo, chưa tuyên bố đạt.</strong></p>
+        <aside class="cue-col" aria-label="Cue đoạn 4">
+          <div>
+            <div class="cue-label">Cue</div>
+            <p class="cue-text">Chiếu bảng 3 giai đoạn. Nhấn mạnh đây là <b>mục tiêu đo</b>, không phải kết quả đã đạt.</p>
+          </div>
+          <div>
+            <div class="cue-label">Số nhấn</div>
+            <div class="chips">
+              <span class="chip">0–30 ngày · dữ liệu &amp; baseline</span>
+              <span class="chip">31–60 ngày · shadow B0/B1/B2</span>
+              <span class="chip">61–90 ngày · pilot A/B</span>
+              <span class="chip hot">Chưa tuyên bố đạt</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+      <details class="more">
+        <summary>Kết quả hiện có &amp; chỉ tiêu mục 7</summary>
+        <div class="detail-body">
+          <div class="detail-grid">
+            <div class="detail-item full">
+              <strong>Kết quả hiện có — chỉ mô phỏng 11.11 / 5G SA / seed 7, chưa phải số thực địa:</strong> B2@15′ MAE 0,808; F1 phát hiện nghẽn 0,807; PR-AUC 0,950; cảnh báo sớm 11/16 đợt (68,75%), lead TB 4,0 phút; tuổi dữ liệu p95 1,0 s, stale 0,69%.
+            </div>
+            <div class="detail-item">
+              <strong>0–30 ngày — thu dữ liệu &amp; baseline:</strong> log WMS 4–8 tuần + telemetry 1 giây/lần; hiệu chỉnh tham số; đo baseline 5 mạng (CSV/Parquet, time-study, iperf/ping). Chỉ tiêu: đủ dữ liệu 5 khu; RTT p95, mất gói, uplink đo thực địa; tuổi dữ liệu p95 ≤1 s, stale &gt;2 s trên 5G; MAE ≤20% hàng chờ trung bình. Nguồn lực: 1 kỹ sư, log WMS, đối tác mạng.
+            </div>
+            <div class="detail-item">
+              <strong>31–60 ngày — chạy shadow S5–S9:</strong> chạy trên luồng thật, chưa đổi người; so B0/B1/B2 (B2 LightGBM; B0/B1 baseline); đo lead, tỉ lệ phát hiện, F1/PR-AUC, báo động giả, tỉ lệ duyệt. Chỉ tiêu: cảnh báo sớm ≥12 phút; phát hiện ≥80%; F1 ≥0,80; duyệt ≥70%; đề xuất ≤5 phút. Nguồn lực: 2 trưởng ca, dashboard, MEC.
+            </div>
+            <div class="detail-item">
+              <strong>61–90 ngày — pilot 1–2 khu:</strong> duyệt thật, A/B theo ca, so KPI trước/sau. Chỉ tiêu: giảm thời gian chờ ≥10%; không tăng nhân sự; SLA mạng đạt. Nguồn lực: 1 ca thí điểm, CNTT, đối tác.
+            </div>
+            <div class="detail-item full">
+              <strong>Nguyên tắc:</strong> các chỉ tiêu trên là mục tiêu đo, không tuyên bố đã đạt; kết quả hiện có chỉ là mô phỏng seed 7.
+            </div>
+          </div>
+        </div>
+      </details>
+    </article>
+
+    <article class="script-card" id="doan-5" data-start="107" data-end="115">
+      <header class="seg-head">
+        <div class="seg-num" aria-hidden="true">05</div>
+        <div class="seg-title">
+          <div class="seg-kicker">Chốt &amp; disclaimer</div>
+          <h3>5G SA là hạ tầng lõi · kết quả chỉ là mô phỏng seed 7</h3>
+        </div>
+        <div class="seg-time"><b>01:47–01:55</b><span>8 giây · ~21 từ</span></div>
+      </header>
+      <div class="seg-body">
+        <p class="script"><strong>5G SA</strong> là hạ tầng lõi; kết quả chỉ là <strong class="warn">mô phỏng seed bảy</strong>. Cảm ơn thầy cô và các bạn.</p>
+        <aside class="cue-col" aria-label="Cue đoạn 5">
+          <div>
+            <div class="cue-label">Cue</div>
+            <p class="cue-text">Nhìn camera, nói chậm. Giữ slide disclaimer đến hết video.</p>
+          </div>
+          <div>
+            <div class="cue-label">Số nhấn</div>
+            <div class="chips">
+              <span class="chip blue">5G SA</span>
+              <span class="chip hot">Seed 7</span>
+              <span class="chip">Cảm ơn</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </article>
+  </section>
+
+  <footer class="page-footer">
+    <div>
+      <b>Nguồn nội dung:</b> <a href="de-xuat-y-tuong-vong-1.pdf">de-xuat-y-tuong-vong-1.pdf</a> — mục 4, 5, 7 (bản 5 trang, 13pt). Hình 1: <a href="hinh-1-kien-truc-4-lop-smart-wms-5g.png">hinh-1-kien-truc-4-lop-smart-wms-5g.png</a>.
+    </div>
+    <div class="footer-note">Nguyễn Duy Vũ · WIC-2026 · Smart WMS 5G. Báo cáo tóm tắt phục vụ quay video; số liệu là giả định mô phỏng seed 7, không phải kết quả đo thực địa.</div>
+  </footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var TOTAL = 115;
+  var bar = document.getElementById("timelineBar");
+  var timerDisplay = document.getElementById("timerDisplay");
+  var timerStatus = document.getElementById("timerStatus");
+  var timerToggle = document.getElementById("timerToggle");
+  var timerReset = document.getElementById("timerReset");
+  var timerProgress = document.getElementById("timerProgress");
+  var recDot = document.getElementById("recDot");
+
+  var cards = Array.prototype.slice.call(document.querySelectorAll(".script-card"));
+  var pills = Array.prototype.slice.call(document.querySelectorAll(".seg-pill"));
+  var segments = cards.map(function (card, index) {
+    return {
+      card: card,
+      pill: pills[index],
+      start: Number(card.dataset.start),
+      end: Number(card.dataset.end)
+    };
+  });
+
+  var elapsed = 0;
+  var running = false;
+  var startedAt = 0;
+  var tickId = null;
+  var lastStatus = "";
+
+  function fmt(seconds) {
+    var whole = Math.max(0, Math.floor(seconds));
+    var m = Math.floor(whole / 60);
+    var s = whole % 60;
+    return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+  }
+
+  function activeIndex(t) {
+    for (var i = 0; i < segments.length; i++) {
+      if (t < segments[i].end) return i;
+    }
+    return segments.length - 1;
+  }
+
+  function renderActive(t) {
+    var idx = activeIndex(t);
+    segments.forEach(function (seg, i) {
+      var active = i === idx;
+      var done = t >= seg.end;
+      seg.card.classList.toggle("is-current", active);
+      seg.pill.classList.toggle("is-active", active);
+      seg.pill.classList.toggle("is-done", done && !active);
+      if (active) {
+        seg.pill.setAttribute("aria-current", "step");
+      } else {
+        seg.pill.removeAttribute("aria-current");
+      }
+    });
+  }
+
+  function statusFor(t) {
+    if (t >= 120) return "Đã quá 2:00";
+    if (t >= TOTAL) return "Đã qua mốc 1:55";
+    if (running) return "Đang tính giờ";
+    if (t > 0) return "Đã tạm dừng";
+    return "Sẵn sàng";
+  }
+
+  function paint() {
+    timerDisplay.textContent = fmt(elapsed);
+    var over = elapsed >= TOTAL;
+    timerDisplay.classList.toggle("is-over", over);
+    bar.classList.toggle("is-over", over);
+    recDot.classList.toggle("is-running", running && !over);
+    timerProgress.style.width = Math.min(100, (elapsed / TOTAL) * 100) + "%";
+    var status = statusFor(elapsed);
+    if (status !== lastStatus) {
+      timerStatus.textContent = status;
+      timerStatus.classList.toggle("is-over", over);
+      lastStatus = status;
+    }
+    renderActive(elapsed);
+  }
+
+  function update() {
+    elapsed = (performance.now() - startedAt) / 1000;
+    paint();
+  }
+
+  function startTimer() {
+    if (running) return;
+    running = true;
+    startedAt = performance.now() - elapsed * 1000;
+    tickId = window.setInterval(update, 200);
+    timerToggle.textContent = "Tạm dừng";
+    paint();
+  }
+
+  function pauseTimer() {
+    if (!running) return;
+    elapsed = (performance.now() - startedAt) / 1000;
+    running = false;
+    if (tickId !== null) {
+      window.clearInterval(tickId);
+      tickId = null;
+    }
+    timerToggle.textContent = elapsed > 0 ? "Tiếp tục" : "Bắt đầu";
+    paint();
+  }
+
+  function resetTimer() {
+    running = false;
+    if (tickId !== null) {
+      window.clearInterval(tickId);
+      tickId = null;
+    }
+    elapsed = 0;
+    timerToggle.textContent = "Bắt đầu";
+    paint();
+  }
+
+  timerToggle.addEventListener("click", function () {
+    if (running) pauseTimer();
+    else startTimer();
+  });
+  timerReset.addEventListener("click", resetTimer);
+
+  pills.forEach(function (pill) {
+    pill.addEventListener("click", function () {
+      var target = document.getElementById(pill.dataset.target);
+      if (!target) return;
+      var offset = bar.offsetHeight + 14;
+      var top = target.getBoundingClientRect().top + window.pageYOffset - offset;
+      var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: Math.max(0, top), behavior: reduce ? "auto" : "smooth" });
+    });
+  });
+
+  var MIN_SIZE = 17;
+  var MAX_SIZE = 30;
+  var scriptSize = 22;
+  var fontDown = document.getElementById("fontDown");
+  var fontUp = document.getElementById("fontUp");
+
+  try {
+    var saved = Number(window.localStorage.getItem("rw-vu-script-size"));
+    if (saved >= MIN_SIZE && saved <= MAX_SIZE) scriptSize = saved;
+  } catch (err) {}
+
+  function applyFontSize() {
+    document.documentElement.style.setProperty("--script-size", scriptSize + "px");
+    fontDown.disabled = scriptSize <= MIN_SIZE;
+    fontUp.disabled = scriptSize >= MAX_SIZE;
+    try {
+      window.localStorage.setItem("rw-vu-script-size", String(scriptSize));
+    } catch (err) {}
+  }
+
+  fontDown.addEventListener("click", function () {
+    scriptSize = Math.max(MIN_SIZE, scriptSize - 2);
+    applyFontSize();
+  });
+  fontUp.addEventListener("click", function () {
+    scriptSize = Math.min(MAX_SIZE, scriptSize + 2);
+    applyFontSize();
+  });
+
+  applyFontSize();
+  paint();
+})();
+</script>
+</body>
+</html>
