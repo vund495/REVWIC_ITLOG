@@ -110,6 +110,8 @@ Mặc định app dùng nguyên bộ giả định trong `sim/configs/`. Khi b�
 ├── docs/
 │   ├── smart-wms-5g-dashboard.html          # Dashboard 5 tab tĩnh (bản bổ trợ)
 │   ├── bao-cao-thuyet-minh-vu.html          # Báo cáo & kịch bản quay video 1:55 (mục 4, 5, 7)
+│   ├── slide-thuyet-minh-vu.pptx            # Bộ slide 6 trang cho video 1:55 (kèm speaker notes)
+│   ├── slide-thuyet-minh-vu.pdf             # Bản PDF xem nhanh của bộ slide
 │   ├── pipeline-live.html                   # Sơ đồ chạy live standalone
 │   ├── pipeline-smart-wms-5g.html           # Tài liệu pipeline kỹ thuật S0–S9
 │   ├── hinh-1-kien-truc-4-lop-smart-wms-5g.png
@@ -208,6 +210,8 @@ Không cần biến môi trường hay dịch vụ phụ trợ. Lần chạy đ�
 
 - [`docs/de-xuat-y-tuong-vong-1.pdf`](docs/de-xuat-y-tuong-vong-1.pdf) — bản đề xuất ý tưởng vòng 1 (5 trang, gồm bìa).
 - [`docs/bao-cao-thuyet-minh-vu.html`](docs/bao-cao-thuyet-minh-vu.html) — báo cáo tóm tắt và kịch bản thuyết minh 1:55 cho các mục 4, 5, 7 (mở trực tiếp bằng trình duyệt; có đồng hồ, cue quay và phần chi tiết mở rộng).
+- [`docs/slide-thuyet-minh-vu.pptx`](docs/slide-thuyet-minh-vu.pptx) — bộ slide 6 trang cho video thuyết minh 1:55 (mục 4, 5, 7), kèm speaker notes: lời nói, thời lượng và cue quay từng slide.
+- [`docs/slide-thuyet-minh-vu.pdf`](docs/slide-thuyet-minh-vu.pdf) — bản PDF xem nhanh của bộ slide.
 - [`docs/smart-wms-5g-dashboard.html`](docs/smart-wms-5g-dashboard.html) — dashboard 5 tab tĩnh (mở trực tiếp bằng trình duyệt).
 - [`docs/pipeline-live.html`](docs/pipeline-live.html) — sơ đồ mô phỏng live standalone.
 - [`docs/pipeline-smart-wms-5g.html`](docs/pipeline-smart-wms-5g.html) — tài liệu kỹ thuật 10 bước S0–S9.
