@@ -351,11 +351,16 @@ with tab_ops:
             unsafe_allow_html=True,
         )
 
+    st.markdown(ui.dispatch_scope_html(result), unsafe_allow_html=True)
+
     col_rec, col_alert = st.columns([1.32, 1], gap="medium")
     with col_rec:
         st.markdown(ui.recommendations_html(result), unsafe_allow_html=True)
     with col_alert:
         st.markdown(ui.alerts_html(result), unsafe_allow_html=True)
+
+    st.markdown(ui.seed_evidence_html(), unsafe_allow_html=True)
+    st.markdown(ui.why_5g_html(), unsafe_allow_html=True)
 
 with tab_forecast:
     st.markdown(

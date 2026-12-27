@@ -6,6 +6,7 @@ import json
 import re
 from typing import Any
 
+from .benchmark_data import load_benchmark_data
 from .sim_runner import (
     INPUT_LABELS,
     NETWORK_SHORT,
@@ -402,6 +403,503 @@ def alerts_html(result: dict[str, Any]) -> str:
         "<h3>Phân bố mức cảnh báo theo khu</h3></div>"
         f'<span class="rw-pill">{total} phút-khu</span></div>'
         f'<div class="rw-legend">{legend}</div>{"".join(rows)}{summary}</div>'
+    )
+
+
+# ---------------------------------------------------------------------------
+# Tổng quan: trước/sau điều phối thay đổi ở đâu + bằng chứng 30 seed
+# ---------------------------------------------------------------------------
+def _short_sec(value: Any) -> str:
+    try:
+        val = float(value)
+    except (TypeError, ValueError):
+        return "—"
+    if val < 0.5:
+        return f"{val * 1000:.0f} ms"
+    return f"{val:.3f} s".replace(".", ",")
+
+
+def _fnum(value: Any, digits: int = 2) -> str:
+    try:
+        return f"{float(value):.{digits}f}".replace(".", ",")
+    except (TypeError, ValueError):
+        return "—"
+
+
+def _fp(value: Any) -> str:
+    try:
+        p = float(value)
+    except (TypeError, ValueError):
+        return "—"
+    if p < 0.001:
+        return "<0,001"
+    return f"{p:.3f}".replace(".", ",")
+
+
+_RATE_METRICS = {
+    "detection_rate",
+    "approval_rate",
+    "video_carry_share",
+    "on_time_share",
+    "stale_share",
+    "obs_queue_mismatch_share",
+    "verdict_pass_rate",
+}
+
+
+def _metric_text(metric: str, value: Any) -> str:
+    if value is None:
+        return "—"
+    try:
+        val = float(value)
+    except (TypeError, ValueError):
+        return "—"
+    if metric == "drop_rate":
+        if abs(val) < 0.0001:
+            return f"{val * 100:.3f}%".replace(".", ",")
+        return f"{val * 100:.2f}%".replace(".", ",")
+    if metric in _RATE_METRICS:
+        digits = 2 if metric == "stale_share" else 1
+        return f"{val * 100:.{digits}f}%".replace(".", ",")
+    if metric == "delay_p95_s":
+        return _short_sec(val)
+    if metric == "capacity_mbps":
+        return f"{val:.1f} Mbps".replace(".", ",")
+    if metric in {"data_age_p95_s", "data_age_max_s", "data_age_p50_s"}:
+        return f"{val:.1f} s".replace(".", ",")
+    if metric in {
+        "mae_B2",
+        "rmse_B2",
+        "f1_B2",
+        "precision_B2",
+        "recall_B2",
+        "pr_auc_B2",
+        "obs_queue_mae",
+        "obs_queue_mismatch_share",
+    }:
+        return _fnum(val, 3)
+    if metric in {"lead_mean_min", "lead_median_min", "approval_latency_mean_min"}:
+        return _fnum(val, 2)
+    return f"{val:g}".replace(".", ",")
+
+
+def _diff_text(metric: str, diff: Any) -> str:
+    if diff is None:
+        return "—"
+    try:
+        val = float(diff)
+    except (TypeError, ValueError):
+        return "—"
+    if metric in _RATE_METRICS or metric == "drop_rate":
+        digits = 3 if metric == "drop_rate" else 1
+        return f"{val * 100:+.{digits}f} pp".replace(".", ",")
+    if metric == "delay_p95_s":
+        return _fnum(val, 3)
+    if metric in {"mae_B2", "rmse_B2", "f1_B2", "precision_B2", "recall_B2", "pr_auc_B2"}:
+        return f"{val:+.3f}".replace(".", ",")
+    if metric in {"lead_mean_min", "lead_median_min"}:
+        return f"{val:+.2f}".replace(".", ",")
+    return f"{val:+g}".replace(".", ",")
+
+
+def _bench_mean(data: dict[str, Any], metric: str, net: str, stat: str = "mean") -> Any:
+    try:
+        return data["summary"][metric][net][stat]
+    except (KeyError, TypeError):
+        return None
+
+
+def dispatch_scope_html(result: dict[str, Any]) -> str:
+    """Trước/sau điều phối: chỉ rõ tầng nào thay đổi, tầng nào giữ nguyên."""
+    rec = result.get("recommendation", {})
+    recs = rec.get("recommendations", [])
+    actions = result.get("metrics", {}).get("actions", {}) or {}
+    decisions = actions.get("decisions", {}) or {}
+    proposals = int(actions.get("proposals", len(recs)) or len(recs))
+    approved = int(decisions.get("approve", 0) or 0)
+    approval_rate = actions.get("approval_rate")
+    avg_latency = actions.get("avg_latency_min")
+    move_count = sum(len(r.get("moves", [])) for r in recs)
+    people_count = sum(
+        int(mv.get("count", 0)) for r in recs for mv in r.get("moves", [])
+    )
+
+    truth = result.get("truth")
+    staff_txt = "—"
+    variation = 0
+    congested = 0
+    max_q = 0.0
+    if truth is not None and hasattr(truth, "columns") and not truth.empty:
+        if {"tick_min", "zone", "staff"} <= set(truth.columns):
+            first = truth.sort_values("tick_min").groupby("zone")["staff"].first()
+            staff_txt = " · ".join(
+                f"{ZONE_NAMES.get(z, z)} {int(round(float(first.get(z, 0))))}"
+                for z in ZONE_IDS
+            )
+            variation = sum(
+                1 for z in ZONE_IDS if truth[truth["zone"] == z]["staff"].nunique() > 1
+            )
+        if "congested" in truth.columns:
+            congested = int(truth["congested"].astype(bool).sum())
+        if "queue_len" in truth.columns:
+            try:
+                max_q = float(truth["queue_len"].max())
+            except (TypeError, ValueError):
+                max_q = 0.0
+
+    alerts = result.get("metrics", {}).get("alerts", {}) or {}
+    counts = alerts.get("counts", {}) or {}
+    risk_min = int(counts.get("canh_bao", 0)) + int(counts.get("qua_tai", 0))
+    total_alert = int(sum(int(v) for v in counts.values()))
+
+    ts = result.get("traffic_summary", {}) or {}
+    net_txt = (
+        f'{result.get("network_short", "")} · {ts.get("verdict", "—")} · '
+        f'video {pct(ts.get("video_carry_share"), 1)} · trễ p95 {_short_sec(ts.get("video_delay_p95_s"))}'
+    )
+
+    if recs:
+        rec_after = f"{len(recs)} đề xuất · {move_count} lượt chuyển · {people_count} người"
+        rec_status = ("Có thay đổi", "rw-chip-amber")
+    else:
+        rec_after = "0 đề xuất"
+        rec_status = ("Không đổi", "rw-chip-neutral")
+
+    if proposals or decisions:
+        dec_after = (
+            f"{proposals} đề xuất · {approved} duyệt · tỷ lệ {pct(approval_rate, 0)} · "
+            f"trễ TB {_fnum(avg_latency, 1)}′ (chỉ ghi log, chưa áp dụng)"
+        )
+        dec_status = ("Có thay đổi", "rw-chip-amber")
+    else:
+        dec_after = "0 quyết định"
+        dec_status = ("Không đổi", "rw-chip-neutral")
+
+    staff_after = (
+        f"{staff_txt} · 0 người được ghi ngược vào S1"
+        if variation == 0
+        else f"{staff_txt} · {variation} khu có thay đổi nhân sự"
+    )
+    rows = [
+        (
+            "Nhân sự thực tế (S1 · ground truth)",
+            staff_txt,
+            staff_after,
+            "Không đổi" if variation == 0 else "Có thay đổi",
+            "rw-chip-neutral" if variation == 0 else "rw-chip-amber",
+        ),
+        (
+            "Hàng chờ & năng suất phục vụ (ground truth)",
+            f"{congested:,} phút-khu nghẽn · hàng chờ đỉnh {max_q:.0f} đơn",
+            "Giữ nguyên — chưa chạy lại S1 sau điều phối",
+            "Không đổi",
+            "rw-chip-neutral",
+        ),
+        (
+            "Đề xuất điều phối (S6 · CP-SAT)",
+            "0 đề xuất",
+            rec_after,
+            rec_status[0],
+            rec_status[1],
+        ),
+        (
+            "Duyệt & nhật ký hành động (S7)",
+            "0 quyết định",
+            dec_after,
+            dec_status[0],
+            dec_status[1],
+        ),
+        (
+            "Cảnh báo & dự báo (S4–S5)",
+            f"{risk_min}/{total_alert} phút-khu cảnh báo + quá tải",
+            "Tính trên cùng dữ liệu quan sát — không đổi",
+            "Không đổi",
+            "rw-chip-neutral",
+        ),
+        (
+            "SLA mạng & dữ liệu (S2)",
+            net_txt,
+            "Cùng profile mạng — không đổi",
+            "Không đổi",
+            "rw-chip-neutral",
+        ),
+    ]
+    body = "".join(
+        "<tr>"
+        f"<td><b>{layer}</b></td>"
+        f'<td class="rw-before">{esc(before)}</td>'
+        f'<td class="rw-after">{esc(after)}</td>'
+        f'<td style="white-space:nowrap"><span class="rw-chip {tone}">{esc(status)}</span></td>'
+        "</tr>"
+        for layer, before, after, status, tone in rows
+    )
+    return (
+        '<div class="rw-card"><div class="rw-card-head"><div>'
+        '<div class="rw-kicker">Phạm vi tác động · chế độ chạy bóng</div>'
+        "<h3>Trước / sau điều phối: thay đổi ở những phần nào?</h3></div>"
+        f'<span class="rw-pill {"orange" if recs else ""}">'
+        f'{"S7 duyệt trong log · S8 chưa áp dụng" if recs else "Không có đề xuất"}</span></div>'
+        '<div class="rw-table-wrap"><table class="rw-table rw-scope-table">'
+        "<thead><tr><th>Phần / tầng</th><th>Trước điều phối</th>"
+        "<th>Sau điều phối (lần chạy này)</th><th>Trạng thái</th></tr></thead>"
+        f"<tbody>{body}</tbody></table></div>"
+        '<div class="rw-alert-summary"><b>Đọc bảng:</b> trong lần chạy này S7 chỉ duyệt trong '
+        "action log, S8 <b>chưa ghi ngược</b> nhân sự vào S1; vì vậy thay đổi duy nhất nằm ở "
+        "tầng <b>đề xuất/duyệt</b>. Nhân sự, hàng chờ, cảnh báo và SLA giữ nguyên — chưa thể "
+        "tuyên bố “điều phối giảm thời gian chờ” nếu chưa bật vòng kín E2.</div></div>"
+    )
+
+
+def seed_evidence_html() -> str:
+    """Thống kê seed đặc trưng (seed 7) vs 30 seed bao quát + tiêu chí lựa chọn."""
+    data = load_benchmark_data()
+    if not data:
+        return (
+            '<div class="rw-card"><div class="rw-card-head"><div>'
+            '<div class="rw-kicker">Bằng chứng đa seed</div>'
+            "<h3>Thống kê seed đặc trưng vs bao quát</h3></div></div>"
+            '<div class="rw-alert-summary">Chưa có tệp <code>web/data/benchmark_11.11_5g_vs_wifi.json</code>. '
+            "Hãy chạy <code>python -m wms_sim.export_web</code> sau benchmark 30 seed.</div></div>"
+        )
+    meta = data.get("meta", {})
+    s7 = data.get("seed7", {})
+    episode = data.get("episode_level", {})
+    onset_mc = data.get("onset_mcnemar", {})
+    f5 = s7.get("fiveg", {})
+    fw = s7.get("wifi", {})
+    n_seeds = int(meta.get("n_seeds", 30))
+    e5 = episode.get("sensitivity_left")
+    ew = episode.get("sensitivity_right")
+    by_seed = episode.get("by_seed", {})
+
+    seed7_html = (
+        '<div class="rw-mini-card warn">'
+        '<div class="rw-mini-head"><span class="rw-chip rw-chip-amber">Seed 7 · ảnh demo gốc</span>'
+        '<span class="rw-chip rw-chip-neutral">1 seed</span></div>'
+        "<h4>Seed 7: 16 đợt / 4 cụm — cao nhất trong 30 seed</h4>"
+        '<div class="rw-stat-grid">'
+        f'<div class="rw-stat"><span>Đợt nghẽn thật</span><b>{int(s7.get("onsets", 0))}</b>'
+        f'<small>{int(s7.get("clusters", 0))} cụm · TB {_fnum(meta.get("onsets_mean"), 1)} · trung vị {_fnum(meta.get("onsets_median"), 0)}</small></div>'
+        f'<div class="rw-stat"><span>5G phát hiện</span><b>{int(f5.get("detected", 0))}/{int(f5.get("onsets", 0))}</b>'
+        f'<small>{pct(f5.get("detection_rate"), 1)} · detection cao nhất 30 seed</small></div>'
+        f'<div class="rw-stat"><span>Wi‑Fi phát hiện</span><b>{int(fw.get("detected", 0))}/{int(fw.get("onsets", 0))}</b>'
+        f'<small>{pct(fw.get("detection_rate"), 1)} · hơn 5G +4 đợt</small></div>'
+        '<div class="rw-stat"><span>Chênh đợt</span><b>+4</b>'
+        '<small>đến từ 1 cảnh báo duy nhất ở tick 635</small></div>'
+        "</div>"
+        f'<p class="rw-mini-note">Seed 7 có {int(s7.get("onsets", 0))} đợt — <b>cao nhất trong 30 seed</b> '
+        f'(TB {_fnum(meta.get("onsets_mean"), 1)} · trung vị {_fnum(meta.get("onsets_median"), 0)}) '
+        f'và chỉ {int(meta.get("seeds_ge_10", 8))}/30 seed đạt ≥10 đợt. '
+        "4 đợt Wi‑Fi bắt thêm (picking@643, 650, 657, 665) cùng nằm trong một cụm, đến từ "
+        "<b>một cảnh báo duy nhất</b> ở tick 635: dữ liệu Wi‑Fi cũ 8 s (&gt;2 s), hàng chờ quan sát "
+        "21 thay vì thật 20 → p(B2) = 0,642 ≥ ngưỡng 0,60; 5G p = 0,577 &lt; ngưỡng. "
+        "Vì vậy 15/16 vs 11/16 là <b>hiệu ứng cụm của một cảnh báo sát ngưỡng</b>, không phải "
+        "AI khác biệt.</p>"
+        "</div>"
+    )
+
+    seed30_html = (
+        '<div class="rw-mini-card ok">'
+        '<div class="rw-mini-head"><span class="rw-chip rw-chip-blue">30 seed · 1–30 · ghép cặp</span>'
+        f'<span class="rw-chip rw-chip-neutral">{meta.get("n_runs", 60)} lần chạy</span></div>'
+        "<h4>30 seed: hai mạng tương đương ở tầng AI / điều phối 5′</h4>"
+        '<div class="rw-stat-grid">'
+        f'<div class="rw-stat"><span>MAE @15′ (5G / Wi‑Fi)</span><b>{_fnum(_bench_mean(data, "mae_B2", "5G_SA"), 3)} / {_fnum(_bench_mean(data, "mae_B2", "WIFI6"), 3)}</b>'
+        f'<small>Δ {_diff_text("mae_B2", data.get("paired", {}).get("mae_B2", {}).get("diff_mean"))} · p={_fp(data.get("paired", {}).get("mae_B2", {}).get("p_ttest_paired"))}</small></div>'
+        f'<div class="rw-stat"><span>F1 @15′ (5G / Wi‑Fi)</span><b>{_fnum(_bench_mean(data, "f1_B2", "5G_SA"), 3)} / {_fnum(_bench_mean(data, "f1_B2", "WIFI6"), 3)}</b>'
+        f'<small>Δ {_diff_text("f1_B2", data.get("paired", {}).get("f1_B2", {}).get("diff_mean"))} · p={_fp(data.get("paired", {}).get("f1_B2", {}).get("p_ttest_paired"))}</small></div>'
+        f'<div class="rw-stat"><span>Phát hiện sớm (5G / Wi‑Fi)</span><b>{pct(_bench_mean(data, "detection_rate", "5G_SA"), 1)} / {pct(_bench_mean(data, "detection_rate", "WIFI6"), 1)}</b>'
+        f'<small>p={_fp(data.get("paired", {}).get("detection_rate", {}).get("p_ttest_paired"))} · 23/30 seed bằng nhau</small></div>'
+        f'<div class="rw-stat"><span>Episode-level (5G / Wi‑Fi)</span><b>{pct(e5, 1)} / {pct(ew, 1)}</b>'
+        f'<small>McNemar p={_fp(episode.get("p_exact_mcnemar"))} · {by_seed.get("equal_seeds", 26)}/{n_seeds} seed bằng</small></div>'
+        "</div>"
+        '<p class="rw-mini-note">MAE, F1, detection, lead đều không khác biệt có ý nghĩa thống kê '
+        "(paired p &gt; 0,4; bootstrap CI chứa 0). Chỉ PR-AUC chênh 0,6 pp (p&lt;0,001) — độ lớn "
+        "nhỏ, không đổi kết luận. Gộp onset cùng khu cách ≤30′ còn 106 cụm: 5G 86/106 = Wi‑Fi 86/106; "
+        "McNemar onset 228 cặp: 177 cùng bắt, 5 chỉ Wi‑Fi, 8 chỉ 5G, 38 cùng sót (p=0,58).</p>"
+        "</div>"
+    )
+
+    table_rows = [
+        ("mae_B2", "MAE B2 @15′"),
+        ("f1_B2", "F1 lớp nghẽn @15′"),
+        ("pr_auc_B2", "PR-AUC"),
+        ("detection_rate", "Tỉ lệ phát hiện sớm"),
+        ("lead_mean_min", "Lead trung bình"),
+    ]
+    trs = []
+    for metric, label in table_rows:
+        paired = data.get("paired", {}).get(metric, {})
+        s7_l = _metric_text(metric, f5.get(metric))
+        s7_r = _metric_text(metric, fw.get(metric))
+        mean_l = _metric_text(metric, _bench_mean(data, metric, "5G_SA"))
+        mean_r = _metric_text(metric, _bench_mean(data, metric, "WIFI6"))
+        ci_l = _bench_mean(data, metric, "5G_SA", "ci95")
+        ci_r = _bench_mean(data, metric, "WIFI6", "ci95")
+        mean_l = f"{mean_l} <small>±{_metric_text(metric, ci_l)}</small>"
+        mean_r = f"{mean_r} <small>±{_metric_text(metric, ci_r)}</small>"
+        trs.append(
+            "<tr>"
+            f"<td><b>{esc(label)}</b></td>"
+            f'<td class="num">{s7_l}</td><td class="num">{s7_r}</td>'
+            f'<td class="num">{mean_l}</td><td class="num">{mean_r}</td>'
+            f'<td class="num">{_diff_text(metric, paired.get("diff_mean"))}</td>'
+            f'<td class="num">{_fp(paired.get("p_ttest_paired"))}</td>'
+            "</tr>"
+        )
+
+    table = (
+        '<div class="rw-table-wrap"><table class="rw-table">'
+        "<thead><tr><th>Chỉ tiêu</th><th class='num'>Seed 7<br>5G</th>"
+        "<th class='num'>Seed 7<br>Wi‑Fi</th><th class='num'>30 seed · 5G<br>mean ± CI95</th>"
+        "<th class='num'>30 seed · Wi‑Fi<br>mean ± CI95</th><th class='num'>Δ Wi‑Fi − 5G<br>(30 seed)</th>"
+        "<th class='num'>p ghép cặp</th></tr></thead>"
+        f"<tbody>{''.join(trs)}</tbody></table></div>"
+    )
+
+    criteria = (
+        '<div class="rw-criteria"><div class="rw-mini-title">Tiêu chí chọn seed &amp; cách báo cáo</div>'
+        "<ul>"
+        "<li><b>Chốt trước khi chạy:</b> dùng trọn 30 seed 1–30 cho cả hai mạng, ghép cặp cùng seed "
+        "(cùng ground truth — MD5 trùng); không chọn/lọc seed theo kết quả.</li>"
+        "<li><b>Seed 7 là seed demo có sẵn trong ảnh gốc</b>, được báo cáo riêng để đối chiếu; "
+        "kết luận lấy từ phân bố 30 seed, không lấy một seed đơn lẻ.</li>"
+        "<li><b>Hai đơn vị phân tích:</b> từng onset (McNemar exact) và cụm/đợt nghẽn cùng khu "
+        "cách ≤30′ (tránh một cảnh báo phủ nhiều onset); kiểm định paired t/Wilcoxon, bootstrap CI.</li>"
+        "<li><b>Báo cáo cả độ nhạy:</b> loại seed 7 khỏi 30 seed vẫn không đổi kết luận "
+        "(detection p=0,26; F1 p=0,30; MAE p=0,68); seed 7 là 1 trong 4/30 seed lệch episode.</li>"
+        "</ul></div>"
+    )
+    return (
+        '<div class="rw-card"><div class="rw-card-head"><div>'
+        f'<div class="rw-kicker">Bằng chứng đa seed · {esc(meta.get("scenario_label", "11.11"))}</div>'
+        "<h3>Seed đặc trưng vs 30 seed bao quát</h3></div>"
+        f'<span class="rw-pill green">{n_seeds} seed × 2 mạng · {meta.get("n_runs", 60)} lần chạy</span></div>'
+        f'<div class="rw-evidence-grid">{seed7_html}{seed30_html}</div>'
+        f"{table}{criteria}"
+        '<div class="rw-alert-summary">Nguồn: <code>sim/outputs/benchmark/11.11_5GSA_vs_WIFI6/'
+        "benchmark_seed_metrics.csv</code> (xuất tĩnh bởi <code>python -m wms_sim.export_web</code>). "
+        "Toàn bộ là kết quả mô phỏng, không phải đo thực địa.</div></div>"
+    )
+
+
+def why_5g_html() -> str:
+    """Vì sao chọn 5G thay vì Wi‑Fi 6: bằng chứng SLA/capacity, không dựa vào MAE/F1."""
+    data = load_benchmark_data()
+    if not data:
+        return ""
+    t = data.get("transport", {})
+    paired = data.get("paired", {})
+    summary = data.get("summary", {})
+    counts = t.get("verdict_counts", {})
+    count5 = counts.get("5G_SA", {}).get("pass", 0)
+    countw = counts.get("WIFI6", {}).get("pass", 0)
+    total5 = counts.get("5G_SA", {}).get("total", 30)
+    totalw = counts.get("WIFI6", {}).get("total", 30)
+    cap5 = float(t.get("fiveg_capacity_mbps", 400.0))
+    req = float(t.get("required_uplink_mbps", 169.0))
+    high = float(t.get("high_res_required_mbps", 306.5))
+    capw = float(t.get("wifi_capacity_mean_mbps", 137.26))
+    bad_share = float(t.get("wifi_bad_state_share", 0.09))
+    video5 = _bench_mean(data, "video_carry_share", "5G_SA")
+    videow = _bench_mean(data, "video_carry_share", "WIFI6")
+    on5 = _bench_mean(data, "on_time_share", "5G_SA")
+    onw = _bench_mean(data, "on_time_share", "WIFI6")
+    delay5 = _bench_mean(data, "delay_p95_s", "5G_SA")
+    delayw = _bench_mean(data, "delay_p95_s", "WIFI6")
+    age5 = _bench_mean(data, "data_age_p95_s", "5G_SA")
+    agew = _bench_mean(data, "data_age_p95_s", "WIFI6")
+    stale5 = _bench_mean(data, "stale_share", "5G_SA")
+    stalew = _bench_mean(data, "stale_share", "WIFI6")
+    drop5 = _bench_mean(data, "drop_rate", "5G_SA")
+    dropw = _bench_mean(data, "drop_rate", "WIFI6")
+    loss_mbps = float(t.get("video_loss_mean_mbps", 11.41))
+    loss_gb = float(t.get("video_loss_mean_gb_day", 123.24))
+    streams = (1.0 - float(videow)) * 25.0 if videow is not None else 2.2
+    rows = [
+        (
+            "Uplink trung bình",
+            f"Yêu cầu {_fnum(req, 1)} Mbps; 4K {_fnum(high, 1)} Mbps",
+            f"<b>{_fnum(cap5, 1)} Mbps</b> — dư {_fnum(cap5 / req, 2)}× nền, {_fnum(cap5 / high, 2)}× 4K",
+            f"<b>{_fnum(capw, 1)} Mbps</b> — min 8,0 Mbps; kênh xấu ~{pct(bad_share, 1)} thời gian",
+            "5G đạt; Wi‑Fi không đạt 169",
+        ),
+        (
+            "Verdict SLA (30 seed)",
+            "Đủ cả 5 điều kiện S2",
+            f"<b>{count5}/{total5} ĐẠT</b>",
+            f"<b>{countw}/{totalw} ĐẠT</b>",
+            "5G 100% · Wi‑Fi 0%",
+        ),
+        (
+            "Video nhận đủ",
+            "Mục tiêu ≥ 99%",
+            f"<b>{pct(video5, 1)}</b>",
+            f"{pct(videow, 1)} — mất ~{_fnum(loss_mbps, 1)} Mbps ≈ {loss_gb:.0f} GB/ngày "
+            f"(≈ {streams:.1f}/25 luồng camera)",
+            "5G đạt; Wi‑Fi thiếu",
+        ),
+        (
+            "On-time ≤1 s / trễ p95",
+            "≥ 99% / ≤ 1 s",
+            f"<b>{pct(on5, 1)}</b> / {_short_sec(delay5)}",
+            f"{pct(onw, 1)} / {_short_sec(delayw)}",
+            "5G đạt; Wi‑Fi vượt trễ",
+        ),
+        (
+            "Tuổi dữ liệu p95 / stale",
+            "≤ 1 s; stale thấp",
+            f"<b>{_fnum(age5, 1)} s</b> / {_metric_text('stale_share', stale5)}",
+            f"{_fnum(agew, 1)} s / {_metric_text('stale_share', stalew)}",
+            "5G giữ độ tươi",
+        ),
+        (
+            "Mất gói",
+            "Càng thấp càng tốt",
+            f"<b>{_metric_text('drop_rate', drop5)}</b>",
+            f"{_metric_text('drop_rate', dropw)}",
+            "5G thấp hơn nhiều bậc",
+        ),
+        (
+            "Kịch bản 4K",
+            f"{_fnum(high, 1)} Mbps",
+            f"{_fnum(cap5, 1)} Mbps ≥ {_fnum(high, 1)} — dư {_fnum(cap5 / high, 2)}×",
+            f"{_fnum(capw, 1)} Mbps < {_fnum(high, 1)} — thiếu {_fnum(high - capw, 1)} Mbps",
+            "5G còn headroom; Wi‑Fi không",
+        ),
+    ]
+    body = "".join(
+        f"<tr><td><b>{label}</b></td><td>{req_txt}</td><td>{v5}</td><td>{vw}</td><td>{concl}</td></tr>"
+        for label, req_txt, v5, vw, concl in rows
+    )
+    pr_p = paired.get("pr_auc_B2", {}).get("p_ttest_paired")
+    return (
+        '<div class="rw-card"><div class="rw-card-head"><div>'
+        '<div class="rw-kicker">Kết luận lựa chọn mạng</div>'
+        "<h3>Vì sao chọn 5G thay vì Wi‑Fi 6?</h3></div>"
+        f'<span class="rw-pill green">SLA 30/30 vs 0/30</span></div>'
+        '<p class="rw-lede" style="margin-top:0">Không dựa vào chênh lệch MAE/F1 (30 seed: MAE p='
+        f'{_fp(paired.get("mae_B2", {}).get("p_ttest_paired"))}, F1 p={_fp(paired.get("f1_B2", {}).get("p_ttest_paired"))}, '
+        f'phát hiện sớm p={_fp(paired.get("detection_rate", {}).get("p_ttest_paired"))}). '
+        "Chọn 5G vì <b>Wi‑Fi 6 không đạt ràng buộc truyền tải/SLA</b> ngay ở tải nền, còn 5G có "
+        "dư địa cho video realtime, dữ liệu tươi 1 s và mở rộng 4K.</p>"
+        '<div class="rw-table-wrap"><table class="rw-table">'
+        "<thead><tr><th>Hạng mục</th><th>Yêu cầu / ngưỡng</th><th>5G SA + MEC</th>"
+        "<th>Wi‑Fi 6 (cao điểm)</th><th>Kết luận</th></tr></thead>"
+        f"<tbody>{body}</tbody></table></div>"
+        '<div class="rw-conclusion"><div class="rw-mini-title">Kết luận để trả lời giảng viên</div>'
+        "<ul>"
+        "<li><b>Ở tầng AI/điều phối 5 phút, 5G và Wi‑Fi tương đương</b> — không khẳng định 5G làm "
+        "AI chính xác hơn. Chỉ PR-AUC chênh 0,6 pp (p&lt;0,001) nhưng độ lớn nhỏ và không đổi kết luận"
+        f" (p={_fp(pr_p)}).</li>"
+        "<li><b>Giá trị 5G nằm ở SLA truyền tải, độ mới dữ liệu, video realtime và headroom 4K:</b> "
+        f"30/30 seed ĐẠT so với 0/30 của Wi‑Fi; uplink {_fnum(cap5, 0)} vs {_fnum(capw, 1)} Mbps; "
+        f"tuổi dữ liệu p95 {_fnum(age5, 1)} s vs {_fnum(agew, 1)} s; video nhận đủ "
+        f"{pct(video5, 1)} vs {pct(videow, 1)}; trễ p95 {_short_sec(delay5)} vs {_short_sec(delayw)}.</li>"
+        "<li><b>Hệ quả vận hành:</b> Wi‑Fi tiết kiệm hạ tầng nhưng phải chấp nhận mất video/telemetry "
+        "theo cụm và không có slicing/URLLC dành riêng; 5G SA + MEC đáp ứng đồng thời camera 4K, "
+        "AGV và telemetry 1 s mà vẫn còn dư địa phát triển.</li>"
+        "</ul></div></div>"
     )
 
 

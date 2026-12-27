@@ -9,5 +9,6 @@ ortools>=9.8       # S6: CP-SAT
 # Khuyến nghị cho bản đầy đủ
 # scikit-learn>=1.4   # PR-AUC + mô hình B2
 # lightgbm>=4.0       # dự báo phần dư B2
+# scipy>=1.11         # wms_sim.benchmark: kiểm định đa seed
 # matplotlib>=3.8     # hình cho báo cáo
 # pytest>=8           # kiểm thử
