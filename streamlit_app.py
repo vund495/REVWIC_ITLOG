@@ -318,8 +318,14 @@ st.markdown(ui.kpis_html(result), unsafe_allow_html=True)
 # ---------------------------------------------------------------------------
 # Các tab nội dung
 # ---------------------------------------------------------------------------
-tab_ops, tab_forecast, tab_network, tab_log = st.tabs(
-    ["Tổng quan vận hành", "Dự báo & mô hình", "Mạng 5G & băng thông", "Nhật ký & nguồn"]
+tab_ops, tab_forecast, tab_network, tab_log, tab_why = st.tabs(
+    [
+        "Tổng quan vận hành",
+        "Dự báo & mô hình",
+        "Mạng 5G & băng thông",
+        "Nhật ký & nguồn",
+        "Vì sao chọn 5G",
+    ]
 )
 
 with tab_ops:
@@ -351,16 +357,11 @@ with tab_ops:
             unsafe_allow_html=True,
         )
 
-    st.markdown(ui.dispatch_scope_html(result), unsafe_allow_html=True)
-
     col_rec, col_alert = st.columns([1.32, 1], gap="medium")
     with col_rec:
         st.markdown(ui.recommendations_html(result), unsafe_allow_html=True)
     with col_alert:
         st.markdown(ui.alerts_html(result), unsafe_allow_html=True)
-
-    st.markdown(ui.seed_evidence_html(), unsafe_allow_html=True)
-    st.markdown(ui.why_5g_html(), unsafe_allow_html=True)
 
 with tab_forecast:
     st.markdown(
@@ -452,6 +453,11 @@ with tab_log:
             width="stretch",
             key="dl_recommendation",
         )
+
+with tab_why:
+    st.markdown(ui.why_5g_html(), unsafe_allow_html=True)
+    st.markdown(ui.seed_evidence_html(), unsafe_allow_html=True)
+    st.markdown(ui.dispatch_scope_html(result), unsafe_allow_html=True)
 
 st.markdown(ui.disclaimer_html(custom=bool(result.get("overrides"))), unsafe_allow_html=True)
 st.markdown(

@@ -872,7 +872,6 @@ def why_5g_html() -> str:
         f"<tr><td><b>{label}</b></td><td>{req_txt}</td><td>{v5}</td><td>{vw}</td><td>{concl}</td></tr>"
         for label, req_txt, v5, vw, concl in rows
     )
-    pr_p = paired.get("pr_auc_B2", {}).get("p_ttest_paired")
     return (
         '<div class="rw-card"><div class="rw-card-head"><div>'
         '<div class="rw-kicker">Kết luận lựa chọn mạng</div>'
@@ -890,15 +889,11 @@ def why_5g_html() -> str:
         '<div class="rw-conclusion"><div class="rw-mini-title">Kết luận để trả lời giảng viên</div>'
         "<ul>"
         "<li><b>Ở tầng AI/điều phối 5 phút, 5G và Wi‑Fi tương đương</b> — không khẳng định 5G làm "
-        "AI chính xác hơn. Chỉ PR-AUC chênh 0,6 pp (p&lt;0,001) nhưng độ lớn nhỏ và không đổi kết luận"
-        f" (p={_fp(pr_p)}).</li>"
+        "AI chính xác hơn. Chỉ PR-AUC chênh 0,6 pp (p&lt;0,001) nhưng độ lớn nhỏ, không đổi kết luận.</li>"
         "<li><b>Giá trị 5G nằm ở SLA truyền tải, độ mới dữ liệu, video realtime và headroom 4K:</b> "
         f"30/30 seed ĐẠT so với 0/30 của Wi‑Fi; uplink {_fnum(cap5, 0)} vs {_fnum(capw, 1)} Mbps; "
         f"tuổi dữ liệu p95 {_fnum(age5, 1)} s vs {_fnum(agew, 1)} s; video nhận đủ "
         f"{pct(video5, 1)} vs {pct(videow, 1)}; trễ p95 {_short_sec(delay5)} vs {_short_sec(delayw)}.</li>"
-        "<li><b>Hệ quả vận hành:</b> Wi‑Fi tiết kiệm hạ tầng nhưng phải chấp nhận mất video/telemetry "
-        "theo cụm và không có slicing/URLLC dành riêng; 5G SA + MEC đáp ứng đồng thời camera 4K, "
-        "AGV và telemetry 1 s mà vẫn còn dư địa phát triển.</li>"
         "</ul></div></div>"
     )
 
