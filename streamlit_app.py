@@ -86,7 +86,7 @@ with st.sidebar:
             "Seed mô phỏng (ngày mô phỏng)",
             min_value=1,
             max_value=9999,
-            value=7,
+            value=30,
             step=1,
             key="rw_seed",
         )
